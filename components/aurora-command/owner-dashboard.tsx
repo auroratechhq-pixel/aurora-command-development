@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BriefcaseBusiness, CalendarDays, Check, Clock3, Headset, Plus, Radio, ShieldCheck, Sparkles, Users, Wrench, X } from 'lucide-react'
 import { JobRow, Panel, PriorityTag, RelativeTime, StatusPill } from './shared'
 import { CURRENT_BUSINESS_ID, useCommandStore, type Job } from './store'
@@ -14,6 +15,7 @@ export function OwnerDashboard({ onNavigate, searchQuery = '' }: { onNavigate: (
   const dispatchJob = useCommandStore((state) => state.dispatchJob)
   const [reviewJobId, setReviewJobId] = useState<string | null>(null)
   const [liveCallNotice, setLiveCallNotice] = useState('')
+  const reduceMotion = useReducedMotion()
   const business = businesses.find((item) => item.id === CURRENT_BUSINESS_ID)
   const currentJobs = jobs.filter((job) => job.businessId === CURRENT_BUSINESS_ID)
   const incoming = currentJobs.filter((job) => job.status === 'incoming').length
@@ -34,7 +36,7 @@ export function OwnerDashboard({ onNavigate, searchQuery = '' }: { onNavigate: (
   return <>
     <section className="welcome-banner">
       <div className="banner-copy"><p className="eyebrow">LIVE DESK · 24/7 RESPONSE NETWORK</p><h1>Welcome back, {business?.name ?? 'your business'}</h1><p>Your network is ready. Here&apos;s what&apos;s happening across the desk.</p>{liveCallNotice && <p className="live-call-notice" role="status"><span className="availability" />New call logged: <strong>{liveCallNotice}</strong> · Just now</p>}</div>
-      <div className="banner-actions"><button className="button-secondary" onClick={() => onNavigate('technician')}><Users size={14} />View team</button><button className="button-secondary simulate-call-button" onClick={simulateLiveCall}><Radio size={14} />Simulate live call</button><button className="button-primary" onClick={() => onNavigate('intake')}><Plus size={14} />Log a job</button></div>
+      <div className="banner-actions"><button className="button-secondary" onClick={() => onNavigate('technician')}><Users size={14} />View team</button><button className="button-secondary simulate-call-button" onClick={simulateLiveCall}><Radio size={14} />Simulate Call</button><button className="button-primary" onClick={() => onNavigate('intake')}><Plus size={14} />Log a job</button></div>
     </section>
 
     <section className="metric-grid" aria-label="Business performance">
@@ -52,7 +54,7 @@ export function OwnerDashboard({ onNavigate, searchQuery = '' }: { onNavigate: (
     <section className="dashboard-grid">
       <Panel>
         <div className="panel-head"><div className="panel-title"><h2>Live job feed</h2><span className="live-indicator">Live</span></div><button className="button-quiet" onClick={() => onNavigate('intake')}><Plus size={13} />New job</button></div>
-        <div className="job-list">{visibleJobs.length ? visibleJobs.slice(0, 5).map((job) => <JobRow key={job.id} job={job} onReview={(selectedJob) => setReviewJobId(selectedJob.id)} />) : <p className="empty-search">No jobs match “{searchQuery}”. Try a customer, issue, trade or job ID.</p>}</div>
+        <div className="job-list">{visibleJobs.length ? <AnimatePresence initial={false}>{visibleJobs.slice(0, 5).map((job) => <motion.div key={job.id} className="job-entry" layout initial={reduceMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -10 }} transition={{ duration: reduceMotion ? 0 : .28, ease: 'easeOut' }}><JobRow job={job} onReview={(selectedJob) => setReviewJobId(selectedJob.id)} /></motion.div>)}</AnimatePresence> : <p className="empty-search">No jobs match “{searchQuery}”. Try a customer, issue, trade or job ID.</p>}</div>
         <div className="panel-footer"><button onClick={() => onNavigate('technician')}>View all jobs <ArrowRight size={13} /></button></div>
       </Panel>
       <Panel className="network-panel">
@@ -64,7 +66,7 @@ export function OwnerDashboard({ onNavigate, searchQuery = '' }: { onNavigate: (
     </section>
     <section className="insight-strip"><span className="insight-icon"><ArrowDownRight size={14} /></span><span><strong>After-hours response is improving.</strong> Jobs accepted in under 20 minutes are up 18% this month.</span><button onClick={() => onNavigate('admin')}>See insights <ArrowUpRight size={13} /></button></section>
 
-    {reviewJob && <div className="review-overlay"><button className="review-backdrop" aria-label="Close job review" onClick={() => setReviewJobId(null)} /><aside className="review-drawer" role="dialog" aria-modal="true" aria-labelledby="review-title">
+    <AnimatePresence>{reviewJob && <motion.div className="review-overlay" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={reduceMotion ? undefined : { opacity: 0 }} transition={{ duration: reduceMotion ? 0 : .2 }}><button className="review-backdrop" aria-label="Close job review" onClick={() => setReviewJobId(null)} /><motion.aside className="review-drawer" role="dialog" aria-modal="true" aria-labelledby="review-title" initial={reduceMotion ? false : { x: '100%' }} animate={{ x: 0 }} exit={reduceMotion ? undefined : { x: '100%' }} transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 280, damping: 30 }}>
       <div className="review-drawer-head"><div><p className="eyebrow">AI triage · {reviewJob.id}</p><h2 id="review-title">{reviewJob.issue}</h2></div><button className="icon-button" aria-label="Close review" onClick={() => setReviewJobId(null)}><X size={15} /></button></div>
       <div className="review-job-tags"><PriorityTag priority={reviewJob.priority} /><StatusPill status={reviewJob.status} /><RelativeTime timestamp={reviewJob.createdAt} /></div>
       <div className="review-customer"><span className="review-avatar">{initials(reviewJob.customer)}</span><div><strong>{reviewJob.customer}</strong><a href={`tel:${reviewJob.phone}`}>{reviewJob.phone}</a></div></div>
@@ -75,7 +77,7 @@ export function OwnerDashboard({ onNavigate, searchQuery = '' }: { onNavigate: (
       {reviewJob.photoUrl && <div className="review-evidence"><Image src={reviewJob.photoUrl} alt={`Evidence for ${reviewJob.issue}`} width={800} height={400} unoptimized /><span>Photo evidence attached</span></div>}
       <div className="dispatch-match"><span className={`availability ${assignedProvider ? 'busy' : matchingProvider ? '' : 'offline'}`} /><span>{assignedProvider ? `${assignedProvider.name} · ${assignedProvider.trade} · assigned` : matchingProvider ? `${matchingProvider.name} · ${matchingProvider.trade} · available` : `No ${reviewJob.trade} technician is available right now`}</span></div>
       {reviewJob.status === 'incoming' ? <button className="button-primary dispatch-button" disabled={!matchingProvider} onClick={() => { if (dispatchJob(reviewJob.id)) setReviewJobId(null) }}><Check size={14} />Dispatch Technician</button> : <button className="button-secondary dispatch-button" disabled>{reviewJob.technician === 'Unassigned' ? 'Already in progress' : `Assigned to ${reviewJob.technician}`}</button>}
-    </aside></div>}
+    </motion.aside></motion.div>}</AnimatePresence>
   </>
 }
 

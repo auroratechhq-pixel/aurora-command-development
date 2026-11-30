@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ArrowUpRight, Bot, Building2, Check, CircleDollarSign, Clock3, Send, ShieldCheck, Sparkles, Users } from 'lucide-react'
 import { JobRow, Panel } from './shared'
 import { useCommandStore, type Business } from './store'
@@ -15,6 +16,7 @@ export function AdminPortal() {
   const dispatchJob = useCommandStore((state) => state.dispatchJob)
   const [prompt, setPrompt] = useState('')
   const [approvalJobId, setApprovalJobId] = useState<string | null>(null)
+  const reduceMotion = useReducedMotion()
   const [messages, setMessages] = useState<Message[]>([
     { id: 1, role: 'jarvis', text: `Morning, Alex. I’m watching ${businesses.length} pilot businesses tonight. Ask me about dispatch volume, response times, or revenue.` },
   ])
@@ -82,7 +84,7 @@ export function AdminPortal() {
     </div>
     <Panel className="jarvis-panel"><div className="jarvis-header"><span className="jarvis-orb"><Bot size={17} /></span><span><strong>Jarvis</strong><small>Network intelligence · Human approval enabled</small></span><span className="availability" /></div>
       <div className="jarvis-body" aria-live="polite">{messages.map((message) => <div key={message.id} className={`jarvis-message ${message.role === 'user' ? 'user-message' : ''}`}>{message.role === 'jarvis' && <strong>JARVIS · </strong>}{message.text}</div>)}
-        {approvalJobId && <div className="approval-card"><p><strong>Approval required</strong><br />Assign {jobs.find((job) => job.id === approvalJobId)?.issue} to an available matching technician?</p><div className="approval-actions"><button className="approve-button" onClick={approveDispatch}><Check size={12} />Approve dispatch</button><button className="deny-button" onClick={() => setApprovalJobId(null)}>Not now</button></div></div>}
+        {approvalJobId && <div className="approval-card"><p><strong>Approval required</strong><br />Assign {jobs.find((job) => job.id === approvalJobId)?.issue} to an available matching technician?</p><div className="approval-actions"><motion.button className="authorize-button" onClick={approveDispatch} animate={reduceMotion ? undefined : { scale: [1, 1.025, 1] }} transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}><Check size={13} />AUTHORIZE DISPATCH</motion.button><button className="deny-button" onClick={() => setApprovalJobId(null)}>Not now</button></div></div>}
         <div className="jarvis-suggestions"><button onClick={() => sendMessage(undefined, 'How many emergency jobs happened today?')}>Jobs today</button><button onClick={() => sendMessage(undefined, 'Summarize the businesses')}>Pilot businesses</button><button onClick={() => sendMessage(undefined, 'What is the MRR?')}>MRR summary</button></div>
       </div>
       <form className="jarvis-input" onSubmit={(event) => sendMessage(event)}><input aria-label="Ask Jarvis" placeholder="Ask about the pilot network..." value={prompt} onChange={(event) => setPrompt(event.target.value)} /><button type="submit" aria-label="Send message"><Send size={14} /></button></form>
