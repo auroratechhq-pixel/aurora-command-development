@@ -497,4 +497,47 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .insight-strip button { align-self: center; font-size: 8px; }
   .app-footer { justify-content: center; padding: 4px 14px 17px; font-size: 8px; }
   .app-footer span:nth-child(2) { display: none; }
+  .banner-actions { gap: 5px; }
+  .banner-actions button { gap: 5px; padding: 0 8px; font-size: 9px; }
+}
+
+.simulate-call-button { border-color: rgba(255,171,105,.24); color: #ffc28b; background: rgba(255,171,105,.06); }
+.simulate-call-button:hover { border-color: rgba(255,171,105,.45); background: rgba(255,171,105,.11); }
+.live-call-notice { display: flex; align-items: center; gap: 6px; margin-top: 8px !important; color: #a8bac5 !important; font-size: 9px !important; }
+.live-call-notice strong { overflow: hidden; color: #e7f3f5; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.availability.offline { background: #626e7a; box-shadow: none; }
+.review-button { display: inline-flex; min-width: 65px; height: 30px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 4px; border: 1px solid rgba(77,225,233,.14); border-radius: 8px; padding: 0 7px; background: rgba(77,225,233,.045); color: #8fdce0; font-size: 8px; font-weight: 600; cursor: pointer; }
+.review-button:hover { border-color: rgba(77,225,233,.4); background: rgba(77,225,233,.1); color: #c2fbfa; }
+.review-overlay { position: fixed; inset: 0; z-index: 40; }
+.review-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: rgba(2,5,9,.66); backdrop-filter: blur(3px); cursor: default; }
+.review-drawer { position: absolute; top: 0; right: 0; display: flex; width: min(480px,100vw); height: 100%; flex-direction: column; overflow-y: auto; border-left: 1px solid rgba(157,181,206,.15); padding: 24px; background: #0e151e; box-shadow: -18px 0 55px rgba(0,0,0,.3); }
+.review-drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.review-drawer-head h2 { margin: 0; color: #eff5fb; font-size: 20px; font-weight: 600; letter-spacing: -.55px; }
+.review-job-tags { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.review-job-tags .elapsed { margin-left: auto; }
+.review-customer { display: flex; align-items: center; gap: 10px; padding: 17px 0; }
+.review-avatar { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid rgba(77,225,233,.15); border-radius: 12px; background: rgba(77,225,233,.08); color: #a1eef0; font-size: 10px; font-weight: 700; }
+.review-customer strong,.review-customer a { display: block; }
+.review-customer strong { color: #e2eaf2; font-size: 11px; }
+.review-customer a { margin-top: 4px; color: #8295a8; font-size: 9px; text-decoration: none; }
+.review-customer a:hover { color: var(--cyan); }
+.review-detail { padding: 13px 0; border-top: 1px solid rgba(157,181,206,.08); }
+.review-detail small { color: #7d8d9d; font-size: 8px; font-weight: 700; letter-spacing: .85px; text-transform: uppercase; }
+.review-detail p { margin: 6px 0 0; color: #c3ceda; font-size: 10px; line-height: 1.65; }
+.diagnosis-card { margin: 5px 0 14px; padding: 14px; border: 1px solid rgba(177,147,255,.18); border-radius: 11px; background: linear-gradient(135deg,rgba(177,147,255,.08),rgba(177,147,255,.025)); }
+.diagnosis-heading { display: flex; align-items: center; gap: 7px; color: #d8c9ff; font-size: 10px; font-weight: 600; }
+.diagnosis-heading svg { color: #b499fa; }
+.diagnosis-heading strong { margin-left: auto; color: #f2edff; font-size: 12px; }
+.diagnosis-card p { margin: 10px 0 0; color: #bcc7d5; font-size: 10px; line-height: 1.7; }
+.review-evidence { overflow: hidden; margin-bottom: 14px; border: 1px solid var(--border); border-radius: 10px; background: #080d12; }
+.review-evidence img { display: block; width: 100%; max-height: 210px; object-fit: cover; }
+.review-evidence span { display: block; padding: 7px 9px; color: #94a3b1; font-size: 8px; }
+.dispatch-match { display: flex; align-items: center; gap: 8px; margin-top: auto; padding: 14px 0 12px; color: #aab8c7; font-size: 9px; }
+.dispatch-button { width: 100%; min-height: 42px; }
+.dispatch-button:disabled { cursor: not-allowed; opacity: .55; }
+.network-invoice-count { display: block; margin-top: 4px; color: #778697; font-size: 8px; }
+@media (max-width: 600px) {
+  .review-drawer { padding: 18px 15px; }
+  .review-button { min-width: 58px; padding: 0 5px; font-size: 7px; }
+  .review-button svg { width: 12px; }
 }
