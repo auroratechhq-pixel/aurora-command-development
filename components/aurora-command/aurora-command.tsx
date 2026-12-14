@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Activity, Bell, Bot, BriefcaseBusiness, ChevronDown, CircleDollarSign, Command, Headset, LayoutDashboard, Menu, Search, ShieldCheck, Users, Wrench, X } from 'lucide-react'
+import Image from 'next/image'
+import { Activity, Bell, Bot, BriefcaseBusiness, ChevronDown, CircleDollarSign, Headset, LayoutDashboard, Menu, Search, ShieldCheck, Users, Wrench, X } from 'lucide-react'
 import { AdminPortal } from './admin-portal'
 import { IntakePortal } from './intake-portal'
 import { OwnerDashboard } from './owner-dashboard'
@@ -35,7 +36,7 @@ export function AuroraCommand() {
   return <div className="app-shell">
     {mobileOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
     <aside className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`} aria-label="Main navigation">
-      <div className="brand"><span className="brand-mark"><Command size={18} /></span><span className="brand-copy"><span className="brand-name">Aurora Command</span><small className="brand-subtitle">Night desk, in control</small></span>{mobileOpen && <button className="mobile-close icon-button" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={16} /></button>}</div>
+      <div className="brand"><span className="brand-mark"><Image className="brand-mark-image" src="/aurora-technologies-logo.jpeg" alt="" aria-hidden="true" width={120} height={120} priority /></span><span className="brand-copy"><span className="brand-name">Aurora Command</span><small className="brand-subtitle">Aurora Technologies</small></span>{mobileOpen && <button className="mobile-close icon-button" aria-label="Close menu" onClick={() => setMobileOpen(false)}><X size={16} /></button>}</div>
       <button className="workspace-switch" onClick={() => navigate('owner')}><span className="workspace-avatar">CN</span><span><strong>Cape Town Nightworks</strong><small>Command plan</small></span><ChevronDown size={13} /></button>
       <p className="side-label">Workspace</p><nav className="side-nav">{navItems.map(({ label, icon: Icon, portal }) => <button key={portal} className={`nav-item ${activePortal === portal ? 'active' : ''}`} onClick={() => navigate(portal)}><Icon size={16} /><span>{label}</span>{portal === 'owner' && urgentJobs > 0 && <span className="nav-count">{urgentJobs}</span>}</button>)}</nav>
       <div className="sidebar-spacer" />
