@@ -15,6 +15,7 @@ import {
   Clock3, MapPin, Shield, ShieldAlert, Zap, Radio, MessageSquare,
   Building2, Activity, FileText, Headphones, Phone, ChevronLeft, ChevronRight,
   ChevronDown, Bell, Search, Menu, X, MoreHorizontal,
+  Sun, Moon, Monitor,
 } from "lucide-react";
 import {
   triage, type IssueType, type PropertyType, type CustomerType,
@@ -47,6 +48,14 @@ type Job = {
   customerType: CustomerType;
 };
 
+type Technician = {
+  name: string;
+  trade: string;
+  area: string;
+  status: string;
+  initials: string;
+};
+
 type TenantKpis = {
   onDuty: string;
   avgResponse: string;
@@ -54,18 +63,25 @@ type TenantKpis = {
   slaChange: string;
 };
 
+type TenantScenario = {
+  status: "normal" | "elevated" | "incident";
+  queueDepth: number;
+  lastIncident: string;
+};
+
+type TenantPortfolio = {
+  mrr: number;
+  growth: number;
+  churnRisk: number;
+  totalJobs: number;
+  avgResolution: string;
+};
+
 const TENANTS = [
   { name: "Cape Town Nightworks", tier: "Command", status: "Active", sla: "94.8%" },
   { name: "Durban Metro Plumbing", tier: "Sentinel", status: "Active", sla: "92.6%" },
   { name: "Ami Assist Demo Network", tier: "Command", status: "Active", sla: "96.2%" },
   { name: "Hollard Home Assist Demo", tier: "Sentinel", status: "Active", sla: "91.4%" },
-];
-
-const TECHNICIANS = [
-  { name: "Sipho Mbeki", trade: "Plumbing", area: "Gardens · City Bowl", status: "On duty", initials: "SM" },
-  { name: "Thabo Nkosi", trade: "Electrical", area: "Umgeni · Durban North", status: "On job", initials: "TN" },
-  { name: "Lerato Dlamini", trade: "Plumbing", area: "Rosebank · Sandton", status: "On duty", initials: "LD" },
-  { name: "Zanele Mokoena", trade: "HVAC", area: "Sea Point · Green Point", status: "Off duty", initials: "ZM" },
 ];
 
 const INITIAL_JOBS: Job[] = [
@@ -97,22 +113,68 @@ const HOLLARD_JOBS: Job[] = [
   { id: "HOL-3295", title: "Geyser fault — no hot water", issueType: "geyser_not_heating", suburb: "Bellville, WC", address: "7 Voortrekker Rd, Bellville", technician: "Unassigned", elapsed: "40 min ago", status: "Dispatched", priority: 55, propertyType: "residential", customerType: "insurer_panel" },
 ];
 
-const TENANT_DATA: Record<string, { jobs: Job[]; kpis: TenantKpis }> = {
+const TENANT_DATA: Record<string, {
+  jobs: Job[];
+  kpis: TenantKpis;
+  technicians: Technician[];
+  insurerAdmin: { name: string; title: string; initials: string };
+  region: string;
+  scenario: TenantScenario;
+  portfolio: TenantPortfolio;
+}> = {
   "Cape Town Nightworks": {
     jobs: INITIAL_JOBS,
     kpis: { onDuty: "03 / 04", avgResponse: "18m", sla: "94.8%", slaChange: "+2.3% this month" },
+    technicians: [
+      { name: "Sipho Mbeki", trade: "Plumbing", area: "Gardens · City Bowl", status: "On duty", initials: "SM" },
+      { name: "Thabo Nkosi", trade: "Electrical", area: "Claremont · Rondebosch", status: "On job", initials: "TN" },
+      { name: "Lerato Dlamini", trade: "Plumbing", area: "Sea Point · Green Point", status: "On duty", initials: "LD" },
+      { name: "Zanele Mokoena", trade: "HVAC", area: "V&A Waterfront", status: "Off duty", initials: "ZM" },
+    ],
+    insurerAdmin: { name: "Megan Jacobs", title: "Operations · Cape Town Nightworks", initials: "MJ" },
+    region: "Cape Town",
+    scenario: { status: "normal", queueDepth: 12, lastIncident: "None in the last 30 days" },
+    portfolio: { mrr: 5996, growth: 8.4, churnRisk: 2.1, totalJobs: 8, avgResolution: "18m" },
   },
   "Durban Metro Plumbing": {
     jobs: DURBAN_JOBS,
     kpis: { onDuty: "02 / 03", avgResponse: "24m", sla: "92.6%", slaChange: "+0.8% this month" },
+    technicians: [
+      { name: "Sipho Ngcobo", trade: "Plumbing", area: "Berea · Musgrave", status: "On duty", initials: "SN" },
+      { name: "Thabo Nkosi", trade: "Electrical", area: "Umhlanga · La Lucia", status: "On job", initials: "TN" },
+      { name: "Naledi Khumalo", trade: "Plumbing", area: "Durban North", status: "Off duty", initials: "NK" },
+    ],
+    insurerAdmin: { name: "Ravi Naidoo", title: "Operations · Durban Metro Plumbing", initials: "RN" },
+    region: "Durban",
+    scenario: { status: "elevated", queueDepth: 27, lastIncident: "WhatsApp delivery lag — 4 min delay, resolved" },
+    portfolio: { mrr: 14800, growth: 4.2, churnRisk: 5.4, totalJobs: 11, avgResolution: "24m" },
   },
   "Ami Assist Demo Network": {
     jobs: AMI_JOBS,
     kpis: { onDuty: "04 / 04", avgResponse: "14m", sla: "96.2%", slaChange: "+3.1% this month" },
+    technicians: [
+      { name: "Lerato Dlamini", trade: "Plumbing", area: "Sandton · Bryanston", status: "On duty", initials: "LD" },
+      { name: "Thabo Nkosi", trade: "Electrical", area: "Rosebank · Parktown", status: "On job", initials: "TN" },
+      { name: "Sipho Mbeki", trade: "Plumbing", area: "Midrand · Centurion", status: "On duty", initials: "SM" },
+      { name: "Zanele Mokoena", trade: "HVAC", area: "Pretoria CBD", status: "On duty", initials: "ZM" },
+    ],
+    insurerAdmin: { name: "Palesa Mokoena", title: "Operations · Ami Assist", initials: "PM" },
+    region: "Gauteng",
+    scenario: { status: "normal", queueDepth: 8, lastIncident: "None in the last 30 days" },
+    portfolio: { mrr: 8200, growth: 12.1, churnRisk: 1.2, totalJobs: 14, avgResolution: "14m" },
   },
   "Hollard Home Assist Demo": {
     jobs: HOLLARD_JOBS,
     kpis: { onDuty: "02 / 03", avgResponse: "28m", sla: "91.4%", slaChange: "-1.2% this month" },
+    technicians: [
+      { name: "Sipho Mbeki", trade: "Plumbing", area: "Cape Town CBD", status: "On duty", initials: "SM" },
+      { name: "Lerato Dlamini", trade: "Plumbing", area: "Constantia · Tokai", status: "On job", initials: "LD" },
+      { name: "Ruan van der Merwe", trade: "Electrical", area: "Bellville · Durbanville", status: "Off duty", initials: "RM" },
+    ],
+    insurerAdmin: { name: "Lindiwe Dube", title: "Operations · Hollard Home Assist", initials: "LD" },
+    region: "Western Cape",
+    scenario: { status: "incident", queueDepth: 41, lastIncident: "SLA breach on HOL-3295 — response 42m vs 30m target" },
+    portfolio: { mrr: 3400, growth: -2.8, churnRisk: 11.7, totalJobs: 5, avgResolution: "28m" },
   },
 };
 
@@ -152,7 +214,7 @@ const cn = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ")
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-[#0f172a]/95 to-[#0b1422]/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.025),0_14px_44px_rgba(0,0,0,0.12)] backdrop-blur-sm", className)}>
+    <section className={cn("rounded-2xl border border-cyan-300/15 bg-[var(--theme-card)] shadow-[inset_0_1px_0_rgba(255,255,255,0.025),0_14px_44px_rgba(0,0,0,0.12)] backdrop-blur-sm", className)}>
       {children}
     </section>
   );
@@ -237,6 +299,77 @@ function Clock() {
   return <>{now.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</>;
 }
 
+function PortfolioChart() {
+  const clients = [
+    { name: "Cape Town Nightworks", region: "WC", mrr: 5996, growth: 8.4, churn: 2.1 },
+    { name: "Durban Metro", region: "KZN", mrr: 14800, growth: 4.2, churn: 5.4 },
+    { name: "Ami Assist", region: "GP", mrr: 8200, growth: 12.1, churn: 1.2 },
+    { name: "Hollard Home", region: "WC", mrr: 3400, growth: -2.8, churn: 11.7 },
+  ];
+  const maxMrr = Math.max(...clients.map((c) => c.mrr));
+  const totalMrr = clients.reduce((s, c) => s + c.mrr, 0);
+  const worst = [...clients].sort((a, b) => a.growth - b.growth)[0];
+  const best = [...clients].sort((a, b) => b.growth - a.growth)[0];
+
+  return (
+    <Card className="p-5 md:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-100"><BarChart3 size={15} className="text-cyan-300" /> Portfolio performance</div>
+          <div className="mt-1 text-xs text-slate-500">Monthly recurring revenue by client · growth and churn risk</div>
+        </div>
+        <div className="flex items-end gap-6">
+          <div className="text-right">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">Total MRR</div>
+            <div className="mt-1 text-2xl font-bold text-slate-100">R{totalMrr.toLocaleString("en-ZA")}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">Best performer</div>
+            <div className="mt-1 text-sm font-semibold text-emerald-300">{best.name} · +{best.growth}%</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-7 space-y-4">
+        {clients.map((client) => {
+          const widthPct = (client.mrr / maxMrr) * 100;
+          const isWorst = client === worst;
+          return (
+            <div key={client.name}>
+              <div className="flex items-center justify-between text-xs">
+                <span className="flex items-center gap-2 text-slate-200">
+                  <span className="rounded bg-white/[0.05] px-1.5 py-0.5 font-mono text-[9px] text-slate-500">{client.region}</span>
+                  {client.name}
+                </span>
+                <span className={cn("font-mono text-[11px]", client.growth >= 0 ? "text-emerald-300" : "text-red-300")}>
+                  {client.growth >= 0 ? "+" : ""}{client.growth}%
+                </span>
+              </div>
+              <div className="mt-1.5 flex items-center gap-3">
+                <div className="relative h-7 flex-1 overflow-hidden rounded-md bg-white/[0.04]">
+                  <div
+                    className={cn("h-full rounded-md transition-all", isWorst ? "bg-gradient-to-r from-red-400/70 to-red-300" : "bg-gradient-to-r from-cyan-400/70 to-cyan-300")}
+                    style={{ width: `${widthPct}%` }}
+                  />
+                  {client.growth < 0 && (
+                    <div className="absolute inset-y-0 right-2 flex items-center text-[10px] font-semibold text-red-200">↓</div>
+                  )}
+                </div>
+                <span className="w-20 text-right font-mono text-xs text-slate-300">R{client.mrr.toLocaleString("en-ZA")}</span>
+              </div>
+              {isWorst && (
+                <div className="mt-2 flex items-center gap-2 rounded-lg border border-red-300/20 bg-red-300/[0.06] px-2.5 py-1.5 text-[10px] text-red-200">
+                  <ShieldAlert size={11} /> Falling off — churn risk {client.churn}%. Schedule a retention call.
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Card>
+  );
+}
+
 export default function Home() {
   const [screen, setScreen] = useState<Screen>("Overview");
   const [role, setRole] = useState<Role>("founder");
@@ -247,10 +380,43 @@ export default function Home() {
   const [jobs, setJobs] = useState<Job[]>(tenantData.jobs);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [toast, setToast] = useState("");
+  const [theme, setTheme] = useState<"system" | "dark" | "light">("system");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const stored = localStorage.getItem("aurora-theme");
+    if (stored === "system" || stored === "dark" || stored === "light") {
+      setTheme(stored);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    localStorage.setItem("aurora-theme", theme);
+    const apply = () => {
+      const effective = theme === "system"
+        ? (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark")
+        : theme;
+      document.documentElement.setAttribute("data-theme", effective);
+    };
+    apply();
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [theme]);
 
   useEffect(() => {
     setJobs(TENANT_DATA[tenant]?.jobs ?? INITIAL_JOBS);
   }, [tenant]);
+
+  const currentUser = useMemo(() => {
+    if (role === "insurer") return tenantData.insurerAdmin;
+    if (role === "technician") {
+      const tech = tenantData.technicians[0];
+      return { name: tech.name, title: `${tech.trade} · ${tech.area}`, initials: tech.initials };
+    }
+    return ROLE_USER[role];
+  }, [role, tenantData]);
 
   function notify(msg: string) {
     setToast(msg);
@@ -274,7 +440,7 @@ export default function Home() {
       issueType: "burst_pipe",
       suburb: "Morningside, Durban",
       address: "48 Florida Road, Morningside, Durban",
-      technician: "Sipho Mbeki",
+      technician: tenantData.technicians[0]?.name ?? "Unassigned",
       elapsed: "Just now",
       status: "Dispatched",
       priority: t.score,
@@ -285,23 +451,27 @@ export default function Home() {
     notify(`Simulated emergency · ${simulated.id} · Score ${t.score}`);
   }
 
+  function cycleTheme() {
+    setTheme((curr) => (curr === "system" ? "dark" : curr === "dark" ? "light" : "system"));
+  }
+
   const content = (() => {
     switch (screen) {
       case "Overview":
-        if (role === "insurer") return <InsurerOverview jobs={jobs} tenant={tenant} kpis={tenantData.kpis} onSelectJob={setSelectedJob} onNavigate={setScreen} />;
-        if (role === "technician") return <TechnicianView jobs={jobs} onUpdate={updateJob} />;
+        if (role === "insurer") return <InsurerOverview jobs={jobs} tenant={tenant} kpis={tenantData.kpis} technicians={tenantData.technicians} onSelectJob={setSelectedJob} onNavigate={setScreen} />;
+        if (role === "technician") return <TechnicianView jobs={jobs} onUpdate={updateJob} technician={tenantData.technicians[0]} />;
         if (role === "customer") return <CustomerIntake onCreated={createJob} />;
-        return <Overview jobs={jobs} onSelectJob={setSelectedJob} onNavigate={setScreen} onSimulate={simulateCall} tenant={tenant} kpis={tenantData.kpis} />;
+        return <Overview jobs={jobs} onSelectJob={setSelectedJob} onNavigate={setScreen} onSimulate={simulateCall} tenant={tenant} kpis={tenantData.kpis} technicians={tenantData.technicians} />;
 
       case "Customer Intake":
         if (role === "insurer") return <InsurerComplaintsView jobs={jobs} onSelectJob={setSelectedJob} />;
         return <CustomerIntake onCreated={createJob} />;
 
-      case "Technician View": return <TechnicianView jobs={jobs} onUpdate={updateJob} />;
+      case "Technician View": return <TechnicianView jobs={jobs} onUpdate={updateJob} technician={tenantData.technicians[0]} />;
 
-      case "Jarvis": return <Jarvis notify={notify} role={role} key={role} />;
+      case "Jarvis": return <Jarvis notify={notify} role={role} tenant={tenant} portfolio={tenantData.portfolio} />;
 
-      case "Super Admin": return <SuperAdminConsole jobs={jobs} tenant={tenant} onSimulate={simulateCall} />;
+      case "Super Admin": return <SuperAdminConsole jobs={jobs} tenant={tenant} onSimulate={simulateCall} scenario={tenantData.scenario} />;
 
       case "Founder View": return <FounderView />;
 
@@ -312,13 +482,61 @@ export default function Home() {
   })();
 
   return (
-    <div className="min-h-screen bg-[#060b14] text-slate-200">
+    <div className="min-h-screen bg-[var(--theme-bg)] text-slate-200">
       <style>{`
         @keyframes spin-slow { to { transform: rotate(360deg); } }
         @keyframes wave { 0%,100% { transform: scaleY(.45); opacity: .55; } 50% { transform: scaleY(1); opacity: 1; } }
         .animate-spin-slow { animation: spin-slow 18s linear infinite; }
         .wave-bar { animation: wave 1s ease-in-out infinite; }
         .orb-glow { box-shadow: 0 0 36px rgba(0,229,255,.25), inset 0 0 35px rgba(0,229,255,.12); }
+
+        :root, html[data-theme="dark"] {
+          --theme-bg: #060b14;
+          --theme-sidebar: #080f1c;
+          --theme-header: #0b1422;
+          --theme-card: #0f172a;
+          --theme-input: #0a1321;
+          --theme-drawer: #09111e;
+        }
+        html[data-theme="light"] {
+          --theme-bg: #f1f5f9;
+          --theme-sidebar: #ffffff;
+          --theme-header: #ffffff;
+          --theme-card: #ffffff;
+          --theme-input: #ffffff;
+          --theme-drawer: #ffffff;
+        }
+
+        html[data-theme="light"] .bg-\[\#060b14\] { background-color: #f1f5f9; }
+        html[data-theme="light"] .bg-\[\#080f1c\] { background-color: #ffffff; }
+        html[data-theme="light"] .bg-\[\#0b1422\] { background-color: #ffffff; }
+        html[data-theme="light"] .bg-\[\#0a1321\] { background-color: #ffffff; }
+        html[data-theme="light"] .bg-\[\#09111e\] { background-color: #ffffff; }
+        html[data-theme="light"] .text-slate-200 { color: #334155; }
+        html[data-theme="light"] .text-slate-100 { color: #1e293b; }
+        html[data-theme="light"] .text-slate-50 { color: #0f172a; }
+        html[data-theme="light"] .text-slate-300 { color: #475569; }
+        html[data-theme="light"] .text-slate-400 { color: #64748b; }
+        html[data-theme="light"] .text-slate-500 { color: #64748b; }
+        html[data-theme="light"] .text-slate-600 { color: #94a3b8; }
+        html[data-theme="light"] .text-slate-700 { color: #cbd5e1; }
+        html[data-theme="light"] .border-white\/\[0\.06\] { border-color: rgba(15,23,42,0.08); }
+        html[data-theme="light"] .border-white\/\[0\.07\] { border-color: rgba(15,23,42,0.10); }
+        html[data-theme="light"] .border-white\/\[0\.08\] { border-color: rgba(15,23,42,0.12); }
+        html[data-theme="light"] .border-white\/\[0\.05\] { border-color: rgba(15,23,42,0.06); }
+        html[data-theme="light"] .divide-white\/\[0\.045\] > * + * { border-color: rgba(15,23,42,0.06); }
+        html[data-theme="light"] .bg-white\/\[0\.02\] { background-color: rgba(15,23,42,0.03); }
+        html[data-theme="light"] .bg-white\/\[0\.025\] { background-color: rgba(15,23,42,0.04); }
+        html[data-theme="light"] .bg-white\/\[0\.035\] { background-color: rgba(15,23,42,0.05); }
+        html[data-theme="light"] .bg-white\/\[0\.04\] { background-color: rgba(15,23,42,0.06); }
+        html[data-theme="light"] .bg-white\/\[0\.05\] { background-color: rgba(15,23,42,0.07); }
+        html[data-theme="light"] .bg-black\/10 { background-color: rgba(15,23,42,0.04); }
+        html[data-theme="light"] .bg-black\/20 { background-color: rgba(15,23,42,0.06); }
+        html[data-theme="light"] .bg-black\/55 { background-color: rgba(15,23,42,0.45); }
+        html[data-theme="light"] .hover\:bg-white\/\[0\.025\]:hover { background-color: rgba(15,23,42,0.04); }
+        html[data-theme="light"] .hover\:bg-white\/\[0\.035\]:hover { background-color: rgba(15,23,42,0.05); }
+        html[data-theme="light"] .hover\:bg-white\/\[0\.04\]:hover { background-color: rgba(15,23,42,0.06); }
+        html[data-theme="light"] .hover\:bg-white\/\[0\.05\]:hover { background-color: rgba(15,23,42,0.07); }
       `}</style>
 
       {!mobileOpen && (
@@ -335,12 +553,12 @@ export default function Home() {
       )}
 
       <main className={cn("min-h-screen transition-[margin] duration-200", collapsed ? "lg:ml-[76px]" : "lg:ml-[252px]")}>
-        <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] bg-[#0b1422] px-4 py-2 text-[11px] text-slate-400 md:px-7">
+        <div className="flex items-center justify-between gap-3 border-b border-white/[0.06] bg-[var(--theme-header)] px-4 py-2 text-[11px] text-slate-400 md:px-7">
           <span className="flex items-center gap-2"><LiveDot /> Aurora Command Network <span className="hidden text-slate-600 sm:inline">·</span> <span className="hidden sm:inline">24/7 dispatch coverage active</span></span>
           <span className="font-mono text-[10px] text-slate-500">Demo environment — seeded data</span>
         </div>
 
-        <header className="sticky top-0 z-30 flex h-[62px] items-center justify-between border-b border-white/[0.06] bg-[#060b14]/90 px-4 backdrop-blur-xl md:px-7">
+        <header className="sticky top-0 z-30 flex h-[62px] items-center justify-between border-b border-white/[0.06] bg-[var(--theme-header)] px-4 backdrop-blur-xl md:px-7">
           <div className="flex items-center gap-3">
             <button onClick={() => setMobileOpen(true)} className="rounded-lg p-2 text-slate-400 hover:bg-white/[0.04] lg:hidden" aria-label="Open menu"><Menu size={18} /></button>
             <div className="text-xs text-slate-500 sm:hidden">{screen}</div>
@@ -351,6 +569,14 @@ export default function Home() {
               <span className="mx-1 text-slate-700">·</span>
               <span className="font-mono text-cyan-300"><Clock /></span>
             </span>
+            <button
+              onClick={cycleTheme}
+              className="rounded-lg p-2 text-slate-400 hover:bg-white/[0.04] hover:text-slate-200"
+              title={`Theme: ${theme}`}
+              aria-label="Cycle theme"
+            >
+              {theme === "system" ? <Monitor size={15} /> : theme === "dark" ? <Moon size={15} /> : <Sun size={15} />}
+            </button>
             <Notifications onNavigate={(screen) => setScreen(screen as Screen)} />
             <select
               value={role}
@@ -361,7 +587,7 @@ export default function Home() {
                   setScreen(ROLE_NAV[newRole][0]);
                 }
               }}
-              className="hidden rounded-lg border border-cyan-300/20 bg-[#0d1727] px-2 py-1 text-[10px] font-medium text-cyan-100 outline-none sm:block"
+              className="hidden rounded-lg border border-cyan-300/20 bg-[var(--theme-input)] px-2 py-1 text-[10px] font-medium text-cyan-100 outline-none sm:block"
               title="Switch role"
             >
               <option value="founder">Founder</option>
@@ -370,10 +596,10 @@ export default function Home() {
               <option value="customer">Customer</option>
             </select>
             <div className="flex items-center gap-2 border-l border-white/[0.08] pl-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full border border-cyan-300/20 bg-cyan-300/[0.07] text-[10px] font-semibold text-cyan-100">{ROLE_USER[role].initials}</div>
+              <div className="flex h-8 w-8 items-center justify-center rounded-full border border-cyan-300/20 bg-cyan-300/[0.07] text-[10px] font-semibold text-cyan-100">{currentUser.initials}</div>
               <div className="hidden sm:block">
-                <div className="text-[11px] font-medium text-slate-200">{ROLE_USER[role].name}</div>
-                <div className="text-[9px] text-slate-500">{ROLE_USER[role].title}</div>
+                <div className="text-[11px] font-medium text-slate-200">{currentUser.name}</div>
+                <div className="text-[9px] text-slate-500">{currentUser.title}</div>
               </div>
               <ChevronDown size={13} className="hidden text-slate-500 sm:block" />
             </div>
@@ -404,7 +630,7 @@ function Sidebar({ active, onNavigate, collapsed, setCollapsed, tenant, setTenan
 }) {
   const visibleNav = NAV_ITEMS.filter((item) => ROLE_NAV[role].includes(item.label));
   return (
-    <aside className={cn("fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-white/[0.06] bg-[#080f1c] transition-all duration-200 lg:flex", collapsed ? "w-[76px]" : "w-[252px]")}>
+    <aside className={cn("fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-white/[0.06] bg-[var(--theme-sidebar)] transition-all duration-200 lg:flex", collapsed ? "w-[76px]" : "w-[252px]")}>
       <div className={cn("flex h-[72px] items-center border-b border-white/[0.06]", collapsed ? "justify-center" : "gap-3 px-5")}>
         <img src="/aurora-technologies-logo.jpeg" alt="Aurora Technologies" className="h-10 w-10 rounded-xl object-cover" />
         {!collapsed && <div><div className="text-[12px] font-bold tracking-[.18em] text-slate-100">AURORA</div><div className="text-[9px] tracking-[.17em] text-slate-500">TECHNOLOGIES</div></div>}
@@ -414,7 +640,7 @@ function Sidebar({ active, onNavigate, collapsed, setCollapsed, tenant, setTenan
         <div className="px-3 pt-4">
           <label className="mb-1.5 block px-2 font-mono text-[9px] tracking-[.16em] text-slate-600">ACTIVE WORKSPACE</label>
           <div className="relative">
-            <select value={tenant} onChange={(e) => setTenant(e.target.value)} className="w-full appearance-none rounded-xl border border-white/[0.07] bg-[#0d1727] py-2.5 pl-3 pr-8 text-xs font-medium text-slate-200 outline-none focus:border-cyan-300/30">
+            <select value={tenant} onChange={(e) => setTenant(e.target.value)} className="w-full appearance-none rounded-xl border border-white/[0.07] bg-[var(--theme-input)] py-2.5 pl-3 pr-8 text-xs font-medium text-slate-200 outline-none focus:border-cyan-300/30">
               {TENANTS.map((t) => <option key={t.name}>{t.name}</option>)}
             </select>
             <ChevronDown className="pointer-events-none absolute right-3 top-3 text-slate-500" size={14} />
@@ -444,7 +670,7 @@ function Sidebar({ active, onNavigate, collapsed, setCollapsed, tenant, setTenan
   );
 }
 
-function Overview({ jobs, onSelectJob, onNavigate, onSimulate, tenant, kpis }: { jobs: Job[]; onSelectJob: (j: Job) => void; onNavigate: (s: Screen) => void; onSimulate: () => void; tenant: string; kpis: TenantKpis }) {
+function Overview({ jobs, onSelectJob, onNavigate, onSimulate, tenant, kpis, technicians }: { jobs: Job[]; onSelectJob: (j: Job) => void; onNavigate: (s: Screen) => void; onSimulate: () => void; tenant: string; kpis: TenantKpis; technicians: Technician[] }) {
   const [query, setQuery] = useState("");
   const activeCount = jobs.filter((j) => j.status !== "Resolved").length;
   const filteredJobs = query.trim()
@@ -498,7 +724,7 @@ function Overview({ jobs, onSelectJob, onNavigate, onSimulate, tenant, kpis }: {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search by name, address, technician or job ID…"
-                className="w-full rounded-lg border border-white/[0.08] bg-[#0a1321] py-2 pl-9 pr-3 text-xs text-slate-200 outline-none focus:border-cyan-300/40"
+                className="w-full rounded-lg border border-white/[0.08] bg-[var(--theme-input)] py-2 pl-9 pr-3 text-xs text-slate-200 outline-none focus:border-cyan-300/40"
               />
             </div>
           </div>
@@ -538,7 +764,7 @@ function Overview({ jobs, onSelectJob, onNavigate, onSimulate, tenant, kpis }: {
           </div>
           <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-300/15 bg-emerald-300/[0.06] px-2.5 py-1.5 text-[10px] text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Network health: strong</div>
           <div className="mt-5 space-y-1">
-            {TECHNICIANS.map((tech) => (
+            {technicians.map((tech) => (
               <div key={tech.name} className="flex items-center gap-3 rounded-xl px-2 py-3 hover:bg-white/[0.025]">
                 <div className="flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.08] bg-slate-800 text-[10px] font-semibold text-slate-300">{tech.initials}</div>
                 <div className="min-w-0 flex-1">
@@ -558,7 +784,7 @@ function Overview({ jobs, onSelectJob, onNavigate, onSimulate, tenant, kpis }: {
           { title: "Technician view", sub: "Mobile dispatch workspace", icon: BriefcaseBusiness, s: "Technician View" as Screen },
           { title: "Jarvis command", sub: "AI-assisted network operations", icon: Sparkles, s: "Jarvis" as Screen },
         ].map((item) => (
-          <button key={item.title} onClick={() => onNavigate(item.s)} className="group flex items-center gap-4 rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-[#0f172a]/95 to-[#0b1422]/90 p-4 text-left hover:border-cyan-300/30">
+          <button key={item.title} onClick={() => onNavigate(item.s)} className="group flex items-center gap-4 rounded-2xl border border-cyan-300/15 bg-[var(--theme-card)] p-4 text-left hover:border-cyan-300/30">
             <span className="rounded-xl bg-cyan-300/[0.08] p-3 text-cyan-300"><item.icon size={17} /></span>
             <span className="flex-1">
               <span className="block text-xs font-semibold text-slate-200">{item.title}</span>
@@ -653,7 +879,7 @@ function CustomerIntake({ onCreated }: { onCreated: (j: Job) => void }) {
     );
   }
 
-  const fieldClass = "mt-1.5 w-full rounded-xl border border-white/[0.08] bg-[#0a1321] px-3.5 py-3 text-sm outline-none transition placeholder:text-slate-600 focus:border-cyan-300/40";
+  const fieldClass = "mt-1.5 w-full rounded-xl border border-white/[0.08] bg-[var(--theme-input)] px-3.5 py-3 text-sm outline-none transition placeholder:text-slate-600 focus:border-cyan-300/40";
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -709,18 +935,18 @@ function CustomerIntake({ onCreated }: { onCreated: (j: Job) => void }) {
   );
 }
 
-function TechnicianView({ jobs, onUpdate }: { jobs: Job[]; onUpdate: (id: string, status: JobStatus) => void }) {
+function TechnicianView({ jobs, onUpdate, technician }: { jobs: Job[]; onUpdate: (id: string, status: JobStatus) => void; technician: Technician }) {
   const [tab, setTab] = useState("Jobs");
-  const assigned = jobs.filter((j) => j.technician === "Sipho Mbeki" || j.technician === "Unassigned");
+  const assigned = jobs.filter((j) => j.technician === technician.name || j.technician === "Unassigned");
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeading eyebrow="FIELD OPERATIONS · MOBILE WORKSPACE" title="Technician view" description="A focused dispatch queue for the technician on the move." />
       <Card className="mt-5 overflow-hidden">
         <div className="flex items-center gap-4 border-b border-white/[0.06] p-5">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.07] font-bold text-cyan-200">SM</div>
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-cyan-300/15 bg-cyan-300/[0.07] font-bold text-cyan-200">{technician.initials}</div>
           <div className="flex-1">
-            <div className="text-base font-semibold text-slate-100">Sipho Mbeki <span className="text-xs font-normal text-slate-500">· Plumbing</span></div>
-            <div className="mt-1 flex items-center gap-2 text-[11px] text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> On duty <span className="text-slate-600">·</span> City Bowl response zone</div>
+            <div className="text-base font-semibold text-slate-100">{technician.name} <span className="text-xs font-normal text-slate-500">· {technician.trade}</span></div>
+            <div className="mt-1 flex items-center gap-2 text-[11px] text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> On duty <span className="text-slate-600">·</span> {technician.area} response zone</div>
           </div>
           <button className="inline-flex items-center gap-2 rounded-xl border border-cyan-300/20 bg-cyan-300/[0.04] px-4 py-2.5 text-sm font-semibold text-cyan-100"><Phone size={14} /> Dispatch desk</button>
         </div>
@@ -733,7 +959,7 @@ function TechnicianView({ jobs, onUpdate }: { jobs: Job[]; onUpdate: (id: string
           <div className="space-y-3 p-4 md:p-5">
             {assigned.length === 0 && <div className="p-8 text-center text-sm text-slate-500">No jobs assigned right now. You're ready for the next dispatch.</div>}
             {assigned.map((job) => (
-              <div key={job.id} className="rounded-2xl border border-white/[0.07] bg-[#0b1422] p-4 md:p-5">
+              <div key={job.id} className="rounded-2xl border border-white/[0.07] bg-[var(--theme-card)] p-4 md:p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex items-center gap-2"><PriorityBadge score={job.priority} /><span className="font-mono text-[10px] text-slate-600">{job.id}</span></div>
                   <StatusBadge status={job.status} />
@@ -766,11 +992,11 @@ function TechnicianView({ jobs, onUpdate }: { jobs: Job[]; onUpdate: (id: string
         {tab === "Availability" && (
           <div className="p-5 md:p-7">
             <div className="flex items-center justify-between rounded-xl border border-emerald-300/15 bg-emerald-300/[0.04] p-4">
-              <div><div className="text-sm font-semibold text-slate-200">Available for dispatch</div><div className="mt-1 text-xs text-slate-500">Visible to the Cape Town Nightworks desk.</div></div>
+              <div><div className="text-sm font-semibold text-slate-200">Available for dispatch</div><div className="mt-1 text-xs text-slate-500">Visible to the {technician.area} desk.</div></div>
               <span className="rounded-full border border-emerald-300/20 px-3 py-1.5 text-xs text-emerald-300">On duty</span>
             </div>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-white/[0.07] p-4"><div className="text-[10px] text-slate-500">SERVICE AREA</div><div className="mt-2 text-sm text-slate-200">Gardens · City Bowl · V&A Waterfront</div></div>
+              <div className="rounded-xl border border-white/[0.07] p-4"><div className="text-[10px] text-slate-500">SERVICE AREA</div><div className="mt-2 text-sm text-slate-200">{technician.area}</div></div>
               <div className="rounded-xl border border-white/[0.07] p-4"><div className="text-[10px] text-slate-500">NEXT SHIFT</div><div className="mt-2 text-sm text-slate-200">Today · 18:00 – 06:00</div></div>
             </div>
           </div>
@@ -787,7 +1013,17 @@ function TechnicianView({ jobs, onUpdate }: { jobs: Job[]; onUpdate: (id: string
   );
 }
 
-function Jarvis({ notify, role }: { notify: (msg: string) => void; role: Role }) {
+function Jarvis({ notify, role, tenant, portfolio }: { notify: (msg: string) => void; role: Role; tenant: string; portfolio: TenantPortfolio }) {
+  const prompts = [
+    "Show me the priority breakdown for tonight's queue",
+    "Which technician has the highest SLA compliance this week?",
+    "Draft a WhatsApp to Nomsa about job AUR-2841",
+    "Compare response times across all four workspaces",
+    "Predict which jobs will miss SLA in the next hour",
+    "What's the average revenue recovered per captured emergency?",
+    "Explain how the priority score is calculated",
+    "Who's on duty right now in the Cape Town region?",
+  ];
   return (
     <div className="space-y-5">
       <PageHeading
@@ -801,11 +1037,21 @@ function Jarvis({ notify, role }: { notify: (msg: string) => void; role: Role })
         }
       />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard label="Monthly recurring revenue" value="R5,996" change="+8.4% MoM" icon={BarChart3} />
-        <StatCard label="Jobs processed" value="8" change="Today across connected queues" icon={BriefcaseBusiness} accent="green" />
-        <StatCard label="Active businesses" value="04" change="All tenant connections healthy" icon={Building2} accent="purple" />
+        <StatCard label="Monthly recurring revenue" value={`R${portfolio.mrr.toLocaleString("en-ZA")}`} change={`${portfolio.growth >= 0 ? "+" : ""}${portfolio.growth}% MoM`} icon={BarChart3} />
+        <StatCard label="Jobs processed" value={String(portfolio.totalJobs)} change={`${tenant} · today`} icon={BriefcaseBusiness} accent="green" />
+        <StatCard label="Avg. resolution" value={portfolio.avgResolution} change="Within SLA target" icon={Clock3} accent="purple" />
         <StatCard label="AI response latency" value="38ms" change="Within operational target" icon={Zap} accent="amber" />
       </div>
+      <Card className="p-5">
+        <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-slate-200"><Sparkles size={14} className="text-cyan-300" /> Try asking Jarvis</div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {prompts.map((prompt) => (
+            <button key={prompt} onClick={() => notify(`Suggestion queued: ${prompt}`)} className="rounded-xl border border-cyan-300/15 bg-cyan-300/[0.03] px-3 py-2.5 text-left text-xs text-slate-300 hover:border-cyan-300/30 hover:bg-cyan-300/[0.06]">
+              {prompt}
+            </button>
+          ))}
+        </div>
+      </Card>
       <JarvisCore role={role} />
     </div>
   );
@@ -824,6 +1070,7 @@ function FounderView() {
           </span>
         }
       />
+      <PortfolioChart />
       <FounderGodView />
     </div>
   );
@@ -884,8 +1131,8 @@ function SettingsPage() {
           <p className="mt-1 text-xs text-slate-500">Configure how Cape Town Nightworks uses Aurora Command.</p>
           {tab === "Profile" && (
             <div className="mt-6 space-y-4">
-              <label className="block text-xs text-slate-400">Workspace name<input className="mt-2 w-full rounded-xl border border-white/[0.08] bg-[#0a1321] px-3 py-3 text-sm text-slate-200 outline-none" defaultValue="Cape Town Nightworks" /></label>
-              <label className="block text-xs text-slate-400">Primary service region<input className="mt-2 w-full rounded-xl border border-white/[0.08] bg-[#0a1321] px-3 py-3 text-sm text-slate-200 outline-none" defaultValue="Cape Town · City Bowl · Atlantic Seaboard" /></label>
+              <label className="block text-xs text-slate-400">Workspace name<input className="mt-2 w-full rounded-xl border border-white/[0.08] bg-[var(--theme-input)] px-3 py-3 text-sm text-slate-200 outline-none" defaultValue="Cape Town Nightworks" /></label>
+              <label className="block text-xs text-slate-400">Primary service region<input className="mt-2 w-full rounded-xl border border-white/[0.08] bg-[var(--theme-input)] px-3 py-3 text-sm text-slate-200 outline-none" defaultValue="Cape Town · City Bowl · Atlantic Seaboard" /></label>
             </div>
           )}
           {tab === "Billing" && (
@@ -919,7 +1166,7 @@ function JobDrawer({ job, onClose }: { job: Job; onClose: () => void }) {
   const result = useMemo(() => triage({ issueType: job.issueType, propertyType: job.propertyType, customerType: job.customerType }), [job]);
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <aside className="h-full w-full max-w-[480px] overflow-y-auto border-l border-white/[0.08] bg-[#09111e] shadow-2xl">
+      <aside className="h-full w-full max-w-[480px] overflow-y-auto border-l border-white/[0.08] bg-[var(--theme-drawer)] shadow-2xl">
         <div className="flex items-center justify-between border-b border-white/[0.06] p-5">
           <div><div className="font-mono text-[10px] text-slate-600">{job.id}</div><div className="mt-1 text-base font-semibold text-slate-100">Job details</div></div>
           <button onClick={onClose} className="rounded-lg p-2 text-slate-500 hover:bg-white/[0.05] hover:text-white" aria-label="Close"><X size={18} /></button>
@@ -948,13 +1195,11 @@ function JobDrawer({ job, onClose }: { job: Job; onClose: () => void }) {
   );
 }
 
-// ============================================================
-// INSURER OVERVIEW — health banner + panel focus
-// ============================================================
-function InsurerOverview({ jobs, tenant, kpis, onSelectJob, onNavigate }: {
+function InsurerOverview({ jobs, tenant, kpis, technicians, onSelectJob, onNavigate }: {
   jobs: Job[];
   tenant: string;
   kpis: TenantKpis;
+  technicians: Technician[];
   onSelectJob: (j: Job) => void;
   onNavigate: (s: Screen) => void;
 }) {
@@ -981,7 +1226,6 @@ function InsurerOverview({ jobs, tenant, kpis, onSelectJob, onNavigate }: {
         }
       />
 
-      {/* Health banner */}
       <div className={`rounded-2xl border p-5 ${healthBorder}`}>
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -1000,7 +1244,6 @@ function InsurerOverview({ jobs, tenant, kpis, onSelectJob, onNavigate }: {
         </div>
       </div>
 
-      {/* 4 KPIs */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard label="Active complaints" value={String(activeJobs.length).padStart(2, "0")} change="+2 this hour" icon={BriefcaseBusiness} />
         <StatCard label="Technicians on duty" value={kpis.onDuty} change="1 on job" icon={Headphones} accent="green" />
@@ -1008,7 +1251,6 @@ function InsurerOverview({ jobs, tenant, kpis, onSelectJob, onNavigate }: {
         <StatCard label="Panel SLA" value={kpis.sla} change={kpis.slaChange} icon={Shield} accent="green" />
       </div>
 
-      {/* Complaints + contractors */}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(290px,.8fr)]">
         <Card className="overflow-hidden">
           <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
@@ -1043,7 +1285,7 @@ function InsurerOverview({ jobs, tenant, kpis, onSelectJob, onNavigate }: {
             <span className="rounded-lg bg-emerald-400/10 p-2 text-emerald-300"><Activity size={16} /></span>
           </div>
           <div className="mt-4 space-y-2">
-            {TECHNICIANS.map((tech) => (
+            {technicians.map((tech) => (
               <div key={tech.name} className="flex items-center gap-3 rounded-xl bg-white/[0.02] px-3 py-2.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-slate-800 text-[10px] font-semibold text-slate-300">{tech.initials}</div>
                 <div className="min-w-0 flex-1">
@@ -1060,9 +1302,6 @@ function InsurerOverview({ jobs, tenant, kpis, onSelectJob, onNavigate }: {
   );
 }
 
-// ============================================================
-// INSURER COMPLAINTS VIEW — replaces Customer Intake for insurer role
-// ============================================================
 function InsurerComplaintsView({ jobs, onSelectJob }: { jobs: Job[]; onSelectJob: (j: Job) => void }) {
   const [filter, setFilter] = useState<"all" | "open" | "resolved">("all");
   const filtered = filter === "all" ? jobs : filter === "open" ? jobs.filter((j) => j.status !== "Resolved") : jobs.filter((j) => j.status === "Resolved");
@@ -1089,7 +1328,7 @@ function InsurerComplaintsView({ jobs, onSelectJob }: { jobs: Job[]; onSelectJob
           <div className="rounded-2xl border border-white/[0.06] bg-black/10 p-8 text-center text-sm text-slate-500">No complaints in this view.</div>
         )}
         {filtered.map((job) => (
-          <button key={job.id} onClick={() => onSelectJob(job)} className="w-full rounded-2xl border border-white/[0.07] bg-gradient-to-br from-[#0b1422] to-[#0a1420] p-4 text-left hover:border-cyan-300/30 md:p-5">
+          <button key={job.id} onClick={() => onSelectJob(job)} className="w-full rounded-2xl border border-white/[0.07] bg-[var(--theme-card)] p-4 text-left hover:border-cyan-300/30 md:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex items-center gap-2">
                 <PriorityBadge score={job.priority} />
@@ -1122,16 +1361,27 @@ function InsurerComplaintsView({ jobs, onSelectJob }: { jobs: Job[]; onSelectJob
   );
 }
 
-// ============================================================
-// SUPER ADMIN CONSOLE — the console from your description
-// ============================================================
-function SuperAdminConsole({ jobs, tenant, onSimulate }: { jobs: Job[]; tenant: string; onSimulate: () => void }) {
+function SuperAdminConsole({ jobs, tenant, onSimulate, scenario }: { jobs: Job[]; tenant: string; onSimulate: () => void; scenario: TenantScenario }) {
   const total = jobs.length;
   const cascade = jobs.filter((j) => j.priority >= 75).length;
   const standard = jobs.filter((j) => j.priority >= 40 && j.priority < 75).length;
   const callback = jobs.filter((j) => j.priority < 40).length;
   const [refreshed, setRefreshed] = useState(Date.now());
   const [healthOpen, setHealthOpen] = useState(false);
+
+  const scenarioBorder =
+    scenario.status === "incident" ? "border-red-300/30 bg-red-300/[0.08]" :
+    scenario.status === "elevated" ? "border-amber-300/30 bg-amber-300/[0.08]" :
+    "border-emerald-300/20 bg-emerald-300/[0.05]";
+  const scenarioText =
+    scenario.status === "incident" ? "text-red-200" :
+    scenario.status === "elevated" ? "text-amber-200" :
+    "text-emerald-200";
+  const scenarioLabel =
+    scenario.status === "incident" ? "Active incident" :
+    scenario.status === "elevated" ? "Elevated monitoring" :
+    "All systems nominal";
+  const ScenarioIcon = scenario.status === "incident" ? ShieldAlert : scenario.status === "elevated" ? Activity : CheckCircle2;
 
   return (
     <div className="space-y-6">
@@ -1141,7 +1391,24 @@ function SuperAdminConsole({ jobs, tenant, onSimulate }: { jobs: Job[]; tenant: 
         description="Live emergency console — monitor, simulate, and track the full dispatch pipeline."
       />
 
-      {/* 4 counter cards */}
+      <div className={`rounded-2xl border p-5 ${scenarioBorder}`}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className={`rounded-xl p-3 ${scenario.status === "incident" ? "bg-red-300/10 text-red-300" : scenario.status === "elevated" ? "bg-amber-300/10 text-amber-200" : "bg-emerald-300/10 text-emerald-300"}`}>
+              <ScenarioIcon size={20} />
+            </span>
+            <div>
+              <div className={`text-sm font-semibold ${scenarioText}`}>{scenarioLabel}</div>
+              <div className="mt-1 text-xs text-slate-400">{scenario.lastIncident}</div>
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">Queue depth</div>
+            <div className={`text-3xl font-bold ${scenarioText}`}>{scenario.queueDepth}</div>
+          </div>
+        </div>
+      </div>
+
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Card className="p-5">
           <div className="text-xs font-medium text-slate-400">Total Emergencies</div>
@@ -1161,7 +1428,6 @@ function SuperAdminConsole({ jobs, tenant, onSimulate }: { jobs: Job[]; tenant: 
         </Card>
       </div>
 
-      {/* Action buttons */}
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={onSimulate} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 to-cyan-400 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:brightness-105">
           <span>🚨</span> Simulate Emergency
@@ -1175,7 +1441,6 @@ function SuperAdminConsole({ jobs, tenant, onSimulate }: { jobs: Job[]; tenant: 
         <span className="ml-auto self-center text-[10px] font-mono text-slate-600">Refreshed: {new Date(refreshed).toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</span>
       </div>
 
-      {/* Health panel */}
       {healthOpen && (
         <Card className="p-5">
           <div className="flex items-center justify-between">
@@ -1183,18 +1448,17 @@ function SuperAdminConsole({ jobs, tenant, onSimulate }: { jobs: Job[]; tenant: 
             <LiveDot />
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {[["API uptime", "99.97%", "Operational"], ["WhatsApp delivery", "99.2%", "Operational"], ["Database", "Healthy", "Primary · SA"], ["Queue depth", "12 events", "Normal"]].map(([label, value, detail]) => (
+            {[["API uptime", "99.97%", "Operational"], ["WhatsApp delivery", "99.2%", "Operational"], ["Database", "Healthy", "Primary · SA"], ["Queue depth", `${scenario.queueDepth} events`, scenario.status === "normal" ? "Normal" : scenario.status === "elevated" ? "Elevated" : "Incident"]].map(([label, value, detail]) => (
               <div key={label} className="rounded-xl border border-white/[0.06] bg-black/10 p-4">
-                <div className="flex items-center justify-between text-[10px] text-slate-500">{label}<span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /></div>
+                <div className="flex items-center justify-between text-[10px] text-slate-500">{label}<span className={cn("h-1.5 w-1.5 rounded-full", scenario.status === "normal" ? "bg-emerald-400" : scenario.status === "elevated" ? "bg-amber-400" : "bg-red-400")} /></div>
                 <div className="mt-2 text-lg font-semibold text-slate-100">{value}</div>
-                <div className="mt-1 text-[10px] text-emerald-300">{detail}</div>
+                <div className={cn("mt-1 text-[10px]", scenario.status === "normal" ? "text-emerald-300" : scenario.status === "elevated" ? "text-amber-300" : "text-red-300")}>{detail}</div>
               </div>
             ))}
           </div>
         </Card>
       )}
 
-      {/* Recent Emergencies table */}
       <Card className="overflow-hidden">
         <div className="border-b border-white/[0.06] px-5 py-4">
           <div className="flex items-center justify-between">
@@ -1236,7 +1500,6 @@ function SuperAdminConsole({ jobs, tenant, onSimulate }: { jobs: Job[]; tenant: 
         </div>
       </Card>
 
-      {/* Aurora Command Status */}
       <Card className="p-5">
         <div className="mb-5 text-sm font-semibold text-slate-100">Aurora Command Status</div>
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
