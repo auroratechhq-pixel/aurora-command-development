@@ -861,7 +861,7 @@ function Pricing({ notify }: { notify: (msg: string) => void }) {
       <div className="relative overflow-hidden rounded-2xl border border-cyan-300/20 bg-gradient-to-r from-cyan-300/[0.08] via-blue-400/[0.05] to-violet-400/[0.08] p-5 text-center md:p-6">
         <div className="relative mx-auto flex max-w-3xl items-center justify-center gap-3">
           <Shield size={18} className="shrink-0 text-cyan-200" />
-          <p className="text-sm leading-6 text-slate-200"><span className="font-semibold text-cyan-100">Free 30-day pilot.</span> You only pay R12,000 setup + R2,800/month once we've captured at least 3 qualified after-hours emergencies for you. If we don't hit 3 in 30 days, you can walk away — we owe you nothing.</p>
+          <p className="text-sm leading-6 text-slate-200"><span className="font-semibold text-cyan-100">Free 30-day pilot.</span> No setup fee until we've captured 3 qualified after-hours emergencies through Aurora — and you agree to route your after-hours enquiries to us during the window. If we haven't captured 3 by day 30 and you've sent us at least 10 real enquiries, you can walk away and pay nothing. Pilot activation fee: R2,500, fully credited against setup if you continue.
         </div>
       </div>
     </div>
