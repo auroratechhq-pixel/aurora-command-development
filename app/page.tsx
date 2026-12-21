@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   LayoutDashboard, LifeBuoy, BriefcaseBusiness, Sparkles, Network, BarChart3,
   CreditCard, Settings, Plus, ArrowRight, ArrowLeft, Check, CheckCircle2,
-  Clock3, MapPin, Shield, ShieldAlert, Zap, Radio, Mic, Command, MessageSquare,
+  Clock3, MapPin, Shield, ShieldAlert, Zap, Radio, MessageSquare,
   Building2, Activity, FileText, Headphones, Phone, ChevronLeft, ChevronRight,
   ChevronDown, Bell, Search, Menu, X, MoreHorizontal,
 } from "lucide-react";
@@ -47,6 +47,13 @@ type Job = {
   customerType: CustomerType;
 };
 
+type TenantKpis = {
+  onDuty: string;
+  avgResponse: string;
+  sla: string;
+  slaChange: string;
+};
+
 const TENANTS = [
   { name: "Cape Town Nightworks", tier: "Command", status: "Active", sla: "94.8%" },
   { name: "Durban Metro Plumbing", tier: "Sentinel", status: "Active", sla: "92.6%" },
@@ -69,13 +76,45 @@ const INITIAL_JOBS: Job[] = [
   { id: "AUR-2845", title: "Electrical fault — partial power", issueType: "electrical_partial", suburb: "Berea, Durban", address: "21 Currie Road, Berea", technician: "Thabo Nkosi", elapsed: "14 min ago", status: "Accepted", priority: 54, propertyType: "residential", customerType: "returning" },
 ];
 
-const INTELLIGENCE_FEED = [
-  { level: "CRITICAL", time: "04:12", title: "Burst geyser", detail: "48 Florida Rd, Morningside, Durban" },
-  { level: "CRITICAL", time: "03:48", title: "AC not cooling", detail: "17 Florida Road, Morningside" },
-  { level: "URGENT", time: "02:55", title: "Locked out of house", detail: "6 Langeberg Rd, Durban North" },
-  { level: "CRITICAL", time: "01:40", title: "Burst pipe", detail: "21 Currie Road, Berea" },
-  { level: "URGENT", time: "00:30", title: "Geyser pressure valve leak", detail: "14 Kloof Street, Gardens" },
+const DURBAN_JOBS: Job[] = [
+  { id: "DBN-4410", title: "Burst pipe — kitchen ceiling", issueType: "burst_pipe", suburb: "Berea, Durban", address: "21 Currie Road, Berea, Durban", technician: "Sipho Ngcobo", elapsed: "8 min ago", status: "Dispatched", priority: 76, propertyType: "residential", customerType: "insurer_panel" },
+  { id: "DBN-4409", title: "DB board fault — no power", issueType: "db_board_fault", suburb: "Umhlanga, Durban", address: "48 Lagoon Drive, Umhlanga", technician: "Thabo Nkosi", elapsed: "22 min ago", status: "Accepted", priority: 88, propertyType: "commercial", customerType: "returning" },
+  { id: "DBN-4407", title: "Geyser leak — slow drip", issueType: "geyser_not_heating", suburb: "Durban North", address: "7 Langeberg Rd, Durban North", technician: "Unassigned", elapsed: "45 min ago", status: "Dispatched", priority: 51, propertyType: "residential", customerType: "new" },
+  { id: "DBN-4403", title: "Geyser burst — flat roof", issueType: "geyser_burst", suburb: "Pinetown, Durban", address: "12 Josiah Gumede Rd, Pinetown", technician: "Sipho Ngcobo", elapsed: "1h ago", status: "Resolved", priority: 93, propertyType: "residential", customerType: "insurer_panel" },
 ];
+
+const AMI_JOBS: Job[] = [
+  { id: "AMI-8821", title: "Geyser burst — active flood", issueType: "geyser_burst", suburb: "Sandton, GP", address: "12 Rivonia Road, Sandton", technician: "Lerato Dlamini", elapsed: "4 min ago", status: "En route", priority: 94, propertyType: "commercial", customerType: "insurer_panel" },
+  { id: "AMI-8819", title: "Locksmith — keys locked in car", issueType: "routine", suburb: "Rosebank, GP", address: "50 Oxford Road, Rosebank", technician: "Thabo Nkosi", elapsed: "12 min ago", status: "Accepted", priority: 68, propertyType: "residential", customerType: "insurer_panel" },
+  { id: "AMI-8817", title: "Electrical fault — partial outage", issueType: "electrical_partial", suburb: "Pretoria CBD", address: "44 Church Street, Pretoria CBD", technician: "Sipho Mbeki", elapsed: "33 min ago", status: "Resolved", priority: 47, propertyType: "commercial", customerType: "insurer_panel" },
+  { id: "AMI-8812", title: "HVAC not cooling — boardroom", issueType: "electrical_partial", suburb: "Midrand, GP", address: "9 Richards Drive, Midrand", technician: "Zanele Mokoena", elapsed: "1h ago", status: "Resolved", priority: 55, propertyType: "commercial", customerType: "insurer_panel" },
+  { id: "AMI-8805", title: "Burst pipe — retail backroom", issueType: "burst_pipe", suburb: "Centurion, GP", address: "3 John Vorster Drive, Centurion", technician: "Lerato Dlamini", elapsed: "2h ago", status: "Resolved", priority: 72, propertyType: "commercial", customerType: "insurer_panel" },
+];
+
+const HOLLARD_JOBS: Job[] = [
+  { id: "HOL-3301", title: "Burst geyser — ceiling damage", issueType: "geyser_burst", suburb: "Cape Town CBD", address: "1 Adderley Street, Cape Town", technician: "Sipho Mbeki", elapsed: "6 min ago", status: "Accepted", priority: 89, propertyType: "body_corporate", customerType: "insurer_panel" },
+  { id: "HOL-3298", title: "Pipe burst — garden line", issueType: "burst_pipe", suburb: "Constantia, WC", address: "12 Spaanschemat River Rd, Constantia", technician: "Lerato Dlamini", elapsed: "18 min ago", status: "Dispatched", priority: 71, propertyType: "residential", customerType: "returning" },
+  { id: "HOL-3295", title: "Geyser fault — no hot water", issueType: "geyser_not_heating", suburb: "Bellville, WC", address: "7 Voortrekker Rd, Bellville", technician: "Unassigned", elapsed: "40 min ago", status: "Dispatched", priority: 55, propertyType: "residential", customerType: "insurer_panel" },
+];
+
+const TENANT_DATA: Record<string, { jobs: Job[]; kpis: TenantKpis }> = {
+  "Cape Town Nightworks": {
+    jobs: INITIAL_JOBS,
+    kpis: { onDuty: "03 / 04", avgResponse: "18m", sla: "94.8%", slaChange: "+2.3% this month" },
+  },
+  "Durban Metro Plumbing": {
+    jobs: DURBAN_JOBS,
+    kpis: { onDuty: "02 / 03", avgResponse: "24m", sla: "92.6%", slaChange: "+0.8% this month" },
+  },
+  "Ami Assist Demo Network": {
+    jobs: AMI_JOBS,
+    kpis: { onDuty: "04 / 04", avgResponse: "14m", sla: "96.2%", slaChange: "+3.1% this month" },
+  },
+  "Hollard Home Assist Demo": {
+    jobs: HOLLARD_JOBS,
+    kpis: { onDuty: "02 / 03", avgResponse: "28m", sla: "91.4%", slaChange: "-1.2% this month" },
+  },
+};
 
 const NAV_ITEMS: { label: Screen; icon: typeof LayoutDashboard; group?: string }[] = [
   { label: "Overview", icon: LayoutDashboard, group: "WORKSPACE" },
@@ -90,9 +129,16 @@ const NAV_ITEMS: { label: Screen; icon: typeof LayoutDashboard; group?: string }
 
 const ROLE_NAV: Record<Role, Screen[]> = {
   founder: ["Overview", "Customer Intake", "Technician View", "Jarvis", "Super Admin", "Founder View", "Pricing", "Settings"],
-  insurer: ["Overview", "Customer Intake", "Technician View", "Jarvis", "Settings"],
+  insurer: ["Overview", "Customer Intake", "Technician View", "Jarvis", "Super Admin", "Settings"],
   technician: ["Technician View", "Jarvis", "Settings"],
   customer: ["Customer Intake"],
+};
+
+const NAV_LABEL_OVERRIDE: Record<Role, Partial<Record<Screen, string>>> = {
+  founder: {},
+  insurer: { "Customer Intake": "Complaints" },
+  technician: {},
+  customer: { "Customer Intake": "Report Emergency" },
 };
 
 const ROLE_USER: Record<Role, { name: string; title: string; initials: string }> = {
@@ -181,11 +227,13 @@ function Breakdown({ result }: { result: ReturnType<typeof triage> }) {
 }
 
 function Clock() {
-  const [now, setNow] = useState(new Date());
+  const [now, setNow] = useState<Date | null>(null);
   useEffect(() => {
+    setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
+  if (!now) return <>--:--:--</>;
   return <>{now.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</>;
 }
 
@@ -195,9 +243,14 @@ export default function Home() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [tenant, setTenant] = useState(TENANTS[0].name);
-  const [jobs, setJobs] = useState<Job[]>(INITIAL_JOBS);
+  const tenantData = TENANT_DATA[tenant] ?? TENANT_DATA["Cape Town Nightworks"];
+  const [jobs, setJobs] = useState<Job[]>(tenantData.jobs);
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [toast, setToast] = useState("");
+
+  useEffect(() => {
+    setJobs(TENANT_DATA[tenant]?.jobs ?? INITIAL_JOBS);
+  }, [tenant]);
 
   function notify(msg: string) {
     setToast(msg);
@@ -234,13 +287,26 @@ export default function Home() {
 
   const content = (() => {
     switch (screen) {
-      case "Overview": return <Overview jobs={jobs} onSelectJob={setSelectedJob} onNavigate={setScreen} onSimulate={simulateCall} tenant={tenant} />;
-      case "Customer Intake": return <CustomerIntake onCreated={createJob} />;
+      case "Overview":
+        if (role === "insurer") return <InsurerOverview jobs={jobs} tenant={tenant} kpis={tenantData.kpis} onSelectJob={setSelectedJob} onNavigate={setScreen} />;
+        if (role === "technician") return <TechnicianView jobs={jobs} onUpdate={updateJob} />;
+        if (role === "customer") return <CustomerIntake onCreated={createJob} />;
+        return <Overview jobs={jobs} onSelectJob={setSelectedJob} onNavigate={setScreen} onSimulate={simulateCall} tenant={tenant} kpis={tenantData.kpis} />;
+
+      case "Customer Intake":
+        if (role === "insurer") return <InsurerComplaintsView jobs={jobs} onSelectJob={setSelectedJob} />;
+        return <CustomerIntake onCreated={createJob} />;
+
       case "Technician View": return <TechnicianView jobs={jobs} onUpdate={updateJob} />;
-      case "Jarvis": return <Jarvis notify={notify} />;
-      case "Super Admin": return <SuperAdmin />;
+
+      case "Jarvis": return <Jarvis notify={notify} role={role} key={role} />;
+
+      case "Super Admin": return <SuperAdminConsole jobs={jobs} tenant={tenant} onSimulate={simulateCall} />;
+
       case "Founder View": return <FounderView />;
+
       case "Pricing": return <Pricing notify={notify} />;
+
       case "Settings": return <SettingsPage />;
     }
   })();
@@ -256,14 +322,14 @@ export default function Home() {
       `}</style>
 
       {!mobileOpen && (
-    <Sidebar active={screen} onNavigate={setScreen} collapsed={collapsed} setCollapsed={setCollapsed} tenant={tenant} setTenant={setTenant} role={role} />
+        <Sidebar active={screen} onNavigate={setScreen} collapsed={collapsed} setCollapsed={setCollapsed} tenant={tenant} setTenant={setTenant} role={role} />
       )}
 
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <button aria-label="Close" className="absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
           <div className="relative h-full w-[280px]">
-          <Sidebar active={screen} onNavigate={(s) => { setScreen(s); setMobileOpen(false); }} collapsed={false} setCollapsed={() => {}} tenant={tenant} setTenant={setTenant} role={role} />
+            <Sidebar active={screen} onNavigate={(s) => { setScreen(s); setMobileOpen(false); }} collapsed={false} setCollapsed={() => {}} tenant={tenant} setTenant={setTenant} role={role} />
           </div>
         </div>
       )}
@@ -277,41 +343,40 @@ export default function Home() {
         <header className="sticky top-0 z-30 flex h-[62px] items-center justify-between border-b border-white/[0.06] bg-[#060b14]/90 px-4 backdrop-blur-xl md:px-7">
           <div className="flex items-center gap-3">
             <button onClick={() => setMobileOpen(true)} className="rounded-lg p-2 text-slate-400 hover:bg-white/[0.04] lg:hidden" aria-label="Open menu"><Menu size={18} /></button>
-            <div className="hidden h-7 items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 text-[10px] text-slate-500 sm:flex"><Search size={12} /> Search jobs, policyholders…<span className="ml-5 rounded border border-white/[0.08] px-1 py-0.5 font-mono text-[9px] text-slate-600">⌘ K</span></div>
             <div className="text-xs text-slate-500 sm:hidden">{screen}</div>
           </div>
           <div className="flex items-center gap-3">
-          <span className="hidden items-center gap-2 text-[10px] text-slate-500 md:flex">
-  <LiveDot /> All systems normal
-  <span className="mx-1 text-slate-700">·</span>
-  <span className="font-mono text-cyan-300"><Clock /></span>
-</span>
-<Notifications onNavigate={(screen) => setScreen(screen as Screen)} />
+            <span className="hidden items-center gap-2 text-[10px] text-slate-500 md:flex">
+              <LiveDot /> All systems normal
+              <span className="mx-1 text-slate-700">·</span>
+              <span className="font-mono text-cyan-300"><Clock /></span>
+            </span>
+            <Notifications onNavigate={(screen) => setScreen(screen as Screen)} />
             <select
-  value={role}
-  onChange={(e) => {
-    const newRole = e.target.value as Role;
-    setRole(newRole);
-    if (!ROLE_NAV[newRole].includes(screen)) {
-      setScreen(ROLE_NAV[newRole][0]);
-    }
-  }}
-  className="hidden rounded-lg border border-cyan-300/20 bg-[#0d1727] px-2 py-1 text-[10px] font-medium text-cyan-100 outline-none sm:block"
-  title="Switch role"
->
-  <option value="founder">Founder</option>
-  <option value="insurer">Insurer Admin</option>
-  <option value="technician">Technician</option>
-  <option value="customer">Customer</option>
-</select>
-<div className="flex items-center gap-2 border-l border-white/[0.08] pl-3">
-  <div className="flex h-8 w-8 items-center justify-center rounded-full border border-cyan-300/20 bg-cyan-300/[0.07] text-[10px] font-semibold text-cyan-100">{ROLE_USER[role].initials}</div>
-  <div className="hidden sm:block">
-    <div className="text-[11px] font-medium text-slate-200">{ROLE_USER[role].name}</div>
-    <div className="text-[9px] text-slate-500">{ROLE_USER[role].title}</div>
-  </div>
-  <ChevronDown size={13} className="hidden text-slate-500 sm:block" />
-</div>
+              value={role}
+              onChange={(e) => {
+                const newRole = e.target.value as Role;
+                setRole(newRole);
+                if (!ROLE_NAV[newRole].includes(screen)) {
+                  setScreen(ROLE_NAV[newRole][0]);
+                }
+              }}
+              className="hidden rounded-lg border border-cyan-300/20 bg-[#0d1727] px-2 py-1 text-[10px] font-medium text-cyan-100 outline-none sm:block"
+              title="Switch role"
+            >
+              <option value="founder">Founder</option>
+              <option value="insurer">Insurer Admin</option>
+              <option value="technician">Technician</option>
+              <option value="customer">Customer</option>
+            </select>
+            <div className="flex items-center gap-2 border-l border-white/[0.08] pl-3">
+              <div className="flex h-8 w-8 items-center justify-center rounded-full border border-cyan-300/20 bg-cyan-300/[0.07] text-[10px] font-semibold text-cyan-100">{ROLE_USER[role].initials}</div>
+              <div className="hidden sm:block">
+                <div className="text-[11px] font-medium text-slate-200">{ROLE_USER[role].name}</div>
+                <div className="text-[9px] text-slate-500">{ROLE_USER[role].title}</div>
+              </div>
+              <ChevronDown size={13} className="hidden text-slate-500 sm:block" />
+            </div>
           </div>
         </header>
 
@@ -340,7 +405,7 @@ function Sidebar({ active, onNavigate, collapsed, setCollapsed, tenant, setTenan
   const visibleNav = NAV_ITEMS.filter((item) => ROLE_NAV[role].includes(item.label));
   return (
     <aside className={cn("fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-white/[0.06] bg-[#080f1c] transition-all duration-200 lg:flex", collapsed ? "w-[76px]" : "w-[252px]")}>
-            <div className={cn("flex h-[72px] items-center border-b border-white/[0.06]", collapsed ? "justify-center" : "gap-3 px-5")}>
+      <div className={cn("flex h-[72px] items-center border-b border-white/[0.06]", collapsed ? "justify-center" : "gap-3 px-5")}>
         <img src="/aurora-technologies-logo.jpeg" alt="Aurora Technologies" className="h-10 w-10 rounded-xl object-cover" />
         {!collapsed && <div><div className="text-[12px] font-bold tracking-[.18em] text-slate-100">AURORA</div><div className="text-[9px] tracking-[.17em] text-slate-500">TECHNOLOGIES</div></div>}
       </div>
@@ -359,12 +424,12 @@ function Sidebar({ active, onNavigate, collapsed, setCollapsed, tenant, setTenan
       )}
 
       <nav className="mt-5 flex-1 overflow-y-auto px-3">
-      {visibleNav.map((item, i) => (
+        {visibleNav.map((item, i) => (
           <div key={item.label}>
             {item.group && !collapsed && <div className={cn("mb-2 px-2 font-mono text-[9px] tracking-[.16em] text-slate-600", i > 0 && "mt-6")}>{item.group}</div>}
             <button onClick={() => onNavigate(item.label)} className={cn("mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[12px] transition-colors", active === item.label ? "border border-cyan-300/15 bg-cyan-300/[0.07] text-cyan-100" : "text-slate-400 hover:bg-white/[0.035] hover:text-slate-200", collapsed && "justify-center px-0")}>
               <item.icon size={16} className={active === item.label ? "text-cyan-300" : ""} />
-              {!collapsed && <span>{item.label}</span>}
+              {!collapsed && <span>{NAV_LABEL_OVERRIDE[role][item.label] ?? item.label}</span>}
               {!collapsed && item.label === "Jarvis" && <span className="ml-auto rounded-md bg-violet-400/10 px-1.5 py-0.5 text-[9px] text-violet-300">AI</span>}
             </button>
           </div>
@@ -379,8 +444,22 @@ function Sidebar({ active, onNavigate, collapsed, setCollapsed, tenant, setTenan
   );
 }
 
-function Overview({ jobs, onSelectJob, onNavigate, onSimulate, tenant }: { jobs: Job[]; onSelectJob: (j: Job) => void; onNavigate: (s: Screen) => void; onSimulate: () => void; tenant: string }) {
+function Overview({ jobs, onSelectJob, onNavigate, onSimulate, tenant, kpis }: { jobs: Job[]; onSelectJob: (j: Job) => void; onNavigate: (s: Screen) => void; onSimulate: () => void; tenant: string; kpis: TenantKpis }) {
+  const [query, setQuery] = useState("");
   const activeCount = jobs.filter((j) => j.status !== "Resolved").length;
+  const filteredJobs = query.trim()
+    ? jobs.filter((j) => {
+        const q = query.toLowerCase();
+        return (
+          j.title.toLowerCase().includes(q) ||
+          j.suburb.toLowerCase().includes(q) ||
+          j.address.toLowerCase().includes(q) ||
+          j.technician.toLowerCase().includes(q) ||
+          j.id.toLowerCase().includes(q)
+        );
+      })
+    : jobs;
+
   return (
     <div className="space-y-6">
       <PageHeading
@@ -398,9 +477,9 @@ function Overview({ jobs, onSelectJob, onNavigate, onSimulate, tenant }: { jobs:
 
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard label="Incoming jobs" value={String(activeCount).padStart(2, "0")} change="+2 captured this hour" icon={BriefcaseBusiness} />
-        <StatCard label="Technicians on duty" value="03 / 04" change="1 technician on job" icon={Headphones} accent="green" />
-        <StatCard label="Avg. response time" value="18m" change="↓ 4 min vs 22m target" icon={Clock3} accent="purple" />
-        <StatCard label="SLA compliance" value="94.8%" change="+2.3% this month" icon={Shield} accent="green" />
+        <StatCard label="Technicians on duty" value={kpis.onDuty} change="1 technician on job" icon={Headphones} accent="green" />
+        <StatCard label="Avg. response time" value={kpis.avgResponse} change="↓ 4 min vs 22m target" icon={Clock3} accent="purple" />
+        <StatCard label="SLA compliance" value={kpis.sla} change={kpis.slaChange} icon={Shield} accent="green" />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(290px,.8fr)]">
@@ -412,8 +491,20 @@ function Overview({ jobs, onSelectJob, onNavigate, onSimulate, tenant }: { jobs:
             </div>
           </div>
 
+          <div className="border-b border-white/[0.06] p-4">
+            <div className="relative">
+              <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by name, address, technician or job ID…"
+                className="w-full rounded-lg border border-white/[0.08] bg-[#0a1321] py-2 pl-9 pr-3 text-xs text-slate-200 outline-none focus:border-cyan-300/40"
+              />
+            </div>
+          </div>
+
           <div className="divide-y divide-white/[0.045]">
-            {jobs.map((job) => (
+            {filteredJobs.map((job) => (
               <button key={job.id} onClick={() => onSelectJob(job)} className="grid w-full grid-cols-[65px_1fr_auto] items-center gap-3 px-4 py-4 text-left hover:bg-white/[0.025] md:grid-cols-[72px_minmax(160px,1.5fr)_minmax(110px,1fr)_minmax(110px,1fr)_84px_100px] md:px-5">
                 <PriorityBadge score={job.priority} />
                 <div className="min-w-0">
@@ -427,6 +518,9 @@ function Overview({ jobs, onSelectJob, onNavigate, onSimulate, tenant }: { jobs:
                 <span className="justify-self-end md:justify-self-start"><StatusBadge status={job.status} /></span>
               </button>
             ))}
+            {filteredJobs.length === 0 && (
+              <div className="p-8 text-center text-sm text-slate-500">No jobs match &ldquo;{query}&rdquo;.</div>
+            )}
           </div>
 
           <button onClick={() => onNavigate("Technician View")} className="flex w-full items-center justify-center gap-2 border-t border-white/[0.06] py-3 text-xs text-cyan-300 hover:bg-white/[0.02]">
@@ -438,7 +532,7 @@ function Overview({ jobs, onSelectJob, onNavigate, onSimulate, tenant }: { jobs:
           <div className="flex items-start justify-between">
             <div>
               <div className="text-sm font-semibold text-slate-100">On duty right now</div>
-              <div className="mt-1 text-xs text-slate-500">03 / 4 technicians available</div>
+              <div className="mt-1 text-xs text-slate-500">{kpis.onDuty} technicians available</div>
             </div>
             <span className="rounded-lg bg-emerald-400/10 p-2 text-emerald-300"><Activity size={16} /></span>
           </div>
@@ -544,8 +638,8 @@ function CustomerIntake({ onCreated }: { onCreated: (j: Job) => void }) {
                   <div className="flex justify-between gap-3"><span className="text-slate-500">Issue</span><span className="text-right text-slate-200">{labels[issueType]}</span></div>
                   <div className="flex justify-between gap-3"><span className="text-slate-500">Address</span><span className="text-right text-slate-200">{address}</span></div>
                   <div className="mt-4">
-              <JobMap address={address} height={180} />
-            </div>
+                    <JobMap address={address} height={180} />
+                  </div>
                 </div>
               </div>
             </div>
@@ -693,7 +787,7 @@ function TechnicianView({ jobs, onUpdate }: { jobs: Job[]; onUpdate: (id: string
   );
 }
 
-function Jarvis({ notify }: { notify: (msg: string) => void }) {
+function Jarvis({ notify, role }: { notify: (msg: string) => void; role: Role }) {
   return (
     <div className="space-y-5">
       <PageHeading
@@ -712,48 +806,12 @@ function Jarvis({ notify }: { notify: (msg: string) => void }) {
         <StatCard label="Active businesses" value="04" change="All tenant connections healthy" icon={Building2} accent="purple" />
         <StatCard label="AI response latency" value="38ms" change="Within operational target" icon={Zap} accent="amber" />
       </div>
-      <JarvisCore />
+      <JarvisCore role={role} />
     </div>
   );
 }
 
-function SuperAdmin() {
-  return (
-    <div className="space-y-6">
-      <PageHeading eyebrow="PLATFORM CONTROL · GLOBAL OPERATIONS" title="Super admin" description="Tenant performance, network status and platform-level health." />
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <StatCard label="Active tenants" value="04" change="All tenants operational" icon={Building2} />
-        <StatCard label="Jobs today" value="126" change="+18.6% vs last Tuesday" icon={BriefcaseBusiness} accent="green" />
-        <StatCard label="Platform MRR" value="R42,780" change="Across active subscriptions" icon={BarChart3} accent="purple" />
-        <StatCard label="SLA breaches · 24h" value="03" change="0.8% of dispatched jobs" icon={ShieldAlert} accent="amber" />
-      </div>
-      <Card className="overflow-hidden">
-        <div className="border-b border-white/[0.06] px-5 py-4"><div className="text-sm font-semibold">Tenant network</div><div className="mt-1 text-[10px] text-slate-500">Enterprise accounts across the Aurora platform</div></div>
-        <table className="w-full min-w-[680px] text-left">
-          <thead><tr className="border-b border-white/[0.05] text-[9px] uppercase tracking-[.13em] text-slate-600"><th className="px-5 py-3 font-medium">Tenant</th><th className="px-4 py-3 font-medium">Tier</th><th className="px-4 py-3 font-medium">Status</th><th className="px-4 py-3 font-medium">Average SLA</th></tr></thead>
-          <tbody className="divide-y divide-white/[0.045]">
-            {TENANTS.map((tenant, i) => (
-              <tr key={tenant.name} className="hover:bg-white/[0.02]">
-                <td className="px-5 py-4"><div className="text-xs font-medium text-slate-200">{tenant.name}</div><div className="mt-1 text-[10px] text-slate-600">{["Cape Town", "Durban", "National", "National"][i]} · South Africa</div></td>
-                <td className="px-4 py-4"><span className="rounded-md border border-violet-300/15 bg-violet-300/[0.06] px-2 py-1 text-[10px] text-violet-200">{tenant.tier}</span></td>
-                <td className="px-4 py-4"><span className="inline-flex items-center gap-1.5 text-[10px] text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />{tenant.status}</span></td>
-                <td className="px-4 py-4 font-mono text-xs text-slate-200">{tenant.sla}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
-      <Card className="p-5">
-        <div className="flex items-center justify-between"><div className="text-sm font-semibold">System health</div><span className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[.16em] text-emerald-300"><LiveDot /> LIVE</span></div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[["API uptime", "99.97%", "Operational"], ["WhatsApp delivery", "99.2%", "Operational"], ["Database", "Healthy", "Primary · SA"], ["Queue depth", "12 events", "Normal"]].map(([label, value, detail]) => (
-            <div key={label} className="rounded-xl border border-white/[0.06] bg-black/10 p-4"><div className="flex items-center justify-between text-[10px] text-slate-500">{label}<span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /></div><div className="mt-2 text-lg font-semibold text-slate-100">{value}</div><div className="mt-1 text-[10px] text-emerald-300">{detail}</div></div>
-          ))}
-        </div>
-      </Card>
-    </div>
-  );
-}
+
 
 function FounderView() {
   return (
@@ -776,7 +834,7 @@ function FounderView() {
 function Pricing({ notify }: { notify: (msg: string) => void }) {
   const tiers = [
     { name: "Aurora Blueprint SA", type: "SELF-MANAGED", price: "R2,500", cadence: "once-off", description: "A clear operating blueprint for teams ready to build in-house.", features: ["Templates and automation blueprint", "Video build guide", "14 days of implementation support"], button: "Start with Blueprint", popular: false },
-    { name: "Aurora Sentinel SA", type: "DONE FOR YOU · CORE OFFER", price: "R12,000", cadence: "setup + R2,800/month", description: "A live after-hours capture system, built and operated with your team.", features: ["Full build live in 5 business days", "24/7 emergency capture", "SMS + WhatsApp alerts", "Monthly Revenue Recovery Ledger", "30-day capture guarantee"], button: "Choose Sentinel", popular: true },
+    { name: "Aurora Sentinel SA", type: "DONE FOR YOU · CORE OFFER", price: "R12,000", cadence: "setup + R2,800/month", description: "A live after-hours capture system, built and operated with your team.", features: ["Full build live in 5 business days", "24/7 emergency capture", "SMS + WhatsApp alerts", "Monthly Revenue Recovery Ledger", "30-day pilot — walk away if we don't hit 3 emergencies"], button: "Choose Sentinel", popular: true },
     { name: "Aurora Command SA", type: "MULTI-BRANCH · ENTERPRISE", price: "R25,000", cadence: "base + R2,800/branch/month", description: "Multi-branch visibility, dispatch control and SLA assurance at scale.", features: ["Everything in Sentinel", "Every branch in one command view", "Dedicated account manager", "SLA dashboard", "White-label option"], button: "Talk to Aurora", popular: false },
   ];
   return (
@@ -803,7 +861,7 @@ function Pricing({ notify }: { notify: (msg: string) => void }) {
       <div className="relative overflow-hidden rounded-2xl border border-cyan-300/20 bg-gradient-to-r from-cyan-300/[0.08] via-blue-400/[0.05] to-violet-400/[0.08] p-5 text-center md:p-6">
         <div className="relative mx-auto flex max-w-3xl items-center justify-center gap-3">
           <Shield size={18} className="shrink-0 text-cyan-200" />
-          <p className="text-sm leading-6 text-slate-200"><span className="font-semibold text-cyan-100">30-day capture guarantee.</span> If Aurora does not capture at least 3 qualified after-hours emergencies in your first 30 days, we keep working free until it does.</p>
+          <p className="text-sm leading-6 text-slate-200"><span className="font-semibold text-cyan-100">Free 30-day pilot.</span> You only pay R12,000 setup + R2,800/month once we've captured at least 3 qualified after-hours emergencies for you. If we don't hit 3 in 30 days, you can walk away — we owe you nothing.</p>
         </div>
       </div>
     </div>
@@ -871,9 +929,9 @@ function JobDrawer({ job, onClose }: { job: Job; onClose: () => void }) {
             <div className="flex items-center gap-2"><PriorityBadge score={job.priority} /><StatusBadge status={job.status} /></div>
             <h2 className="mt-4 text-xl font-semibold text-slate-100">{job.title}</h2>
             <div className="mt-3 flex items-start gap-2 text-xs leading-5 text-slate-400"><MapPin size={14} className="mt-0.5 shrink-0 text-cyan-300" />{job.address}</div>
-<div className="mt-4">
-  <JobMap address={job.address} height={200} />
-</div>
+            <div className="mt-4">
+              <JobMap address={job.address} height={200} />
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="rounded-xl border border-white/[0.07] p-3"><div className="text-[9px] uppercase tracking-wider text-slate-600">Assigned</div><div className="mt-2 text-xs text-slate-200">{job.technician}</div></div>
@@ -886,6 +944,320 @@ function JobDrawer({ job, onClose }: { job: Job; onClose: () => void }) {
           </div>
         </div>
       </aside>
+    </div>
+  );
+}
+
+// ============================================================
+// INSURER OVERVIEW — health banner + panel focus
+// ============================================================
+function InsurerOverview({ jobs, tenant, kpis, onSelectJob, onNavigate }: {
+  jobs: Job[];
+  tenant: string;
+  kpis: TenantKpis;
+  onSelectJob: (j: Job) => void;
+  onNavigate: (s: Screen) => void;
+}) {
+  const activeJobs = jobs.filter((j) => j.status !== "Resolved");
+  const slaNum = parseFloat(kpis.sla);
+  const healthLevel: "strong" | "stable" | "at-risk" =
+    slaNum >= 95 ? "strong" : slaNum >= 90 ? "stable" : "at-risk";
+  const healthLabel = healthLevel === "strong" ? "Panel health: strong" : healthLevel === "stable" ? "Panel health: stable" : "Panel health: at risk";
+  const healthMessage = healthLevel === "strong" ? "All contractors meeting SLA targets." : healthLevel === "stable" ? "Two contractors being monitored." : "Immediate attention required on SLA compliance.";
+  const healthColor = healthLevel === "strong" ? "text-emerald-300" : healthLevel === "stable" ? "text-cyan-300" : "text-amber-200";
+  const healthBorder = healthLevel === "strong" ? "border-emerald-300/20 bg-emerald-300/[0.05]" : healthLevel === "stable" ? "border-cyan-300/20 bg-cyan-300/[0.05]" : "border-amber-300/20 bg-amber-300/[0.05]";
+
+  return (
+    <div className="space-y-6">
+      <PageHeading
+        eyebrow="LIVE OPERATIONS · INSURER DESK"
+        title={`${tenant} control panel`}
+        description="Real-time panel health, complaint queue, and contractor performance."
+        actions={
+          <>
+            <button onClick={() => onNavigate("Customer Intake")} className="inline-flex items-center gap-2 rounded-xl border border-cyan-300/20 bg-cyan-300/[0.04] px-4 py-2.5 text-sm font-semibold text-cyan-100 hover:bg-cyan-300/[0.08]"><MessageSquare size={15} /> Complaints queue</button>
+            <button onClick={() => onNavigate("Super Admin")} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 to-cyan-400 px-4 py-2.5 text-sm font-semibold text-slate-950"><Activity size={15} /> System health</button>
+          </>
+        }
+      />
+
+      {/* Health banner */}
+      <div className={`rounded-2xl border p-5 ${healthBorder}`}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className={`rounded-xl p-3 ${healthLevel === "strong" ? "bg-emerald-300/10 text-emerald-300" : healthLevel === "stable" ? "bg-cyan-300/10 text-cyan-300" : "bg-amber-300/10 text-amber-200"}`}>
+              {healthLevel === "strong" ? <CheckCircle2 size={20} /> : healthLevel === "stable" ? <Activity size={20} /> : <ShieldAlert size={20} />}
+            </span>
+            <div>
+              <div className="text-sm font-semibold text-slate-100">{healthLabel}</div>
+              <div className="mt-1 text-xs text-slate-400">{healthMessage}</div>
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">SLA compliance</div>
+            <div className={`text-3xl font-bold ${healthColor}`}>{kpis.sla}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* 4 KPIs */}
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <StatCard label="Active complaints" value={String(activeJobs.length).padStart(2, "0")} change="+2 this hour" icon={BriefcaseBusiness} />
+        <StatCard label="Technicians on duty" value={kpis.onDuty} change="1 on job" icon={Headphones} accent="green" />
+        <StatCard label="Avg. response time" value={kpis.avgResponse} change="vs 22m target" icon={Clock3} accent="purple" />
+        <StatCard label="Panel SLA" value={kpis.sla} change={kpis.slaChange} icon={Shield} accent="green" />
+      </div>
+
+      {/* Complaints + contractors */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(290px,.8fr)]">
+        <Card className="overflow-hidden">
+          <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">Live complaints <span className="inline-flex items-center gap-2 font-mono text-[10px] tracking-[.16em] text-emerald-300"><LiveDot /> LIVE</span></div>
+              <div className="mt-1 text-[11px] text-slate-500">Emergency submissions from your policyholders</div>
+            </div>
+          </div>
+          <div className="divide-y divide-white/[0.045]">
+            {jobs.slice(0, 5).map((job) => (
+              <button key={job.id} onClick={() => onSelectJob(job)} className="grid w-full grid-cols-[65px_1fr_auto] items-center gap-3 px-4 py-3 text-left hover:bg-white/[0.025] md:px-5">
+                <PriorityBadge score={job.priority} />
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-medium text-slate-200">{job.title}</div>
+                  <div className="mt-1 truncate text-[10px] text-slate-500">{job.suburb} · {job.elapsed}</div>
+                </div>
+                <StatusBadge status={job.status} />
+              </button>
+            ))}
+          </div>
+          <button onClick={() => onNavigate("Customer Intake")} className="flex w-full items-center justify-center gap-2 border-t border-white/[0.06] py-3 text-xs text-cyan-300 hover:bg-white/[0.02]">
+            View all complaints <ArrowRight size={13} />
+          </button>
+        </Card>
+
+        <Card className="p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="text-sm font-semibold text-slate-100">Contractor performance</div>
+              <div className="mt-1 text-xs text-slate-500">Top of your panel</div>
+            </div>
+            <span className="rounded-lg bg-emerald-400/10 p-2 text-emerald-300"><Activity size={16} /></span>
+          </div>
+          <div className="mt-4 space-y-2">
+            {TECHNICIANS.map((tech) => (
+              <div key={tech.name} className="flex items-center gap-3 rounded-xl bg-white/[0.02] px-3 py-2.5">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-slate-800 text-[10px] font-semibold text-slate-300">{tech.initials}</div>
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-medium text-slate-200">{tech.name}</div>
+                  <div className="mt-0.5 truncate text-[10px] text-slate-500">{tech.trade}</div>
+                </div>
+                <span className={cn("h-2 w-2 rounded-full", tech.status === "On duty" ? "bg-emerald-400" : tech.status === "On job" ? "bg-amber-300" : "bg-slate-600")} />
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// INSURER COMPLAINTS VIEW — replaces Customer Intake for insurer role
+// ============================================================
+function InsurerComplaintsView({ jobs, onSelectJob }: { jobs: Job[]; onSelectJob: (j: Job) => void }) {
+  const [filter, setFilter] = useState<"all" | "open" | "resolved">("all");
+  const filtered = filter === "all" ? jobs : filter === "open" ? jobs.filter((j) => j.status !== "Resolved") : jobs.filter((j) => j.status === "Resolved");
+
+  return (
+    <div className="space-y-6">
+      <PageHeading
+        eyebrow="COMPLAINT QUEUE · INSURER VIEW"
+        title="Customer complaints"
+        description="Every emergency submitted by your policyholders — assign, monitor, resolve."
+      />
+
+      <div className="flex items-center gap-2">
+        {(["all", "open", "resolved"] as const).map((f) => (
+          <button key={f} onClick={() => setFilter(f)} className={cn("rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition", filter === f ? "border border-cyan-300/20 bg-cyan-300/[0.08] text-cyan-100" : "border border-white/[0.08] text-slate-400 hover:text-slate-200")}>
+            {f}
+          </button>
+        ))}
+        <span className="ml-auto text-xs text-slate-500">{filtered.length} {filtered.length === 1 ? "complaint" : "complaints"}</span>
+      </div>
+
+      <div className="space-y-3">
+        {filtered.length === 0 && (
+          <div className="rounded-2xl border border-white/[0.06] bg-black/10 p-8 text-center text-sm text-slate-500">No complaints in this view.</div>
+        )}
+        {filtered.map((job) => (
+          <button key={job.id} onClick={() => onSelectJob(job)} className="w-full rounded-2xl border border-white/[0.07] bg-gradient-to-br from-[#0b1422] to-[#0a1420] p-4 text-left hover:border-cyan-300/30 md:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <PriorityBadge score={job.priority} />
+                <span className="font-mono text-[10px] text-slate-600">{job.id}</span>
+              </div>
+              <StatusBadge status={job.status} />
+            </div>
+            <div className="mt-3">
+              <div className="text-base font-semibold text-slate-100">{job.title}</div>
+              <div className="mt-1 flex items-center gap-2 text-xs text-slate-400"><MapPin size={12} className="text-cyan-300" /> {job.address}</div>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2">
+                <div className="text-[9px] uppercase tracking-wider text-slate-600">Assigned</div>
+                <div className="mt-1 truncate text-xs text-slate-200">{job.technician}</div>
+              </div>
+              <div className="rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2">
+                <div className="text-[9px] uppercase tracking-wider text-slate-600">Reported</div>
+                <div className="mt-1 truncate text-xs text-slate-200">{job.elapsed}</div>
+              </div>
+              <div className="rounded-lg border border-white/[0.06] bg-black/20 px-3 py-2">
+                <div className="text-[9px] uppercase tracking-wider text-slate-600">Channel</div>
+                <div className="mt-1 truncate text-xs text-slate-200">{job.customerType === "insurer_panel" ? "Panel" : job.customerType === "returning" ? "Returning" : "New"}</div>
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ============================================================
+// SUPER ADMIN CONSOLE — the console from your description
+// ============================================================
+function SuperAdminConsole({ jobs, tenant, onSimulate }: { jobs: Job[]; tenant: string; onSimulate: () => void }) {
+  const total = jobs.length;
+  const cascade = jobs.filter((j) => j.priority >= 75).length;
+  const standard = jobs.filter((j) => j.priority >= 40 && j.priority < 75).length;
+  const callback = jobs.filter((j) => j.priority < 40).length;
+  const [refreshed, setRefreshed] = useState(Date.now());
+  const [healthOpen, setHealthOpen] = useState(false);
+
+  return (
+    <div className="space-y-6">
+      <PageHeading
+        eyebrow="SUPER ADMIN · OPERATIONS CONSOLE"
+        title={`${tenant} control`}
+        description="Live emergency console — monitor, simulate, and track the full dispatch pipeline."
+      />
+
+      {/* 4 counter cards */}
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <Card className="p-5">
+          <div className="text-xs font-medium text-slate-400">Total Emergencies</div>
+          <div className="mt-3 text-4xl font-bold text-slate-100">{total}</div>
+        </Card>
+        <Card className="p-5">
+          <div className="text-xs font-medium text-slate-400">Cascade Immediate</div>
+          <div className="mt-3 text-4xl font-bold text-red-300">{cascade}</div>
+        </Card>
+        <Card className="p-5">
+          <div className="text-xs font-medium text-slate-400">Standard Alerts</div>
+          <div className="mt-3 text-4xl font-bold text-amber-300">{standard}</div>
+        </Card>
+        <Card className="p-5">
+          <div className="text-xs font-medium text-slate-400">Morning Callbacks</div>
+          <div className="mt-3 text-4xl font-bold text-cyan-300">{callback}</div>
+        </Card>
+      </div>
+
+      {/* Action buttons */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button onClick={onSimulate} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-300 to-cyan-400 px-4 py-2.5 text-sm font-semibold text-slate-950 hover:brightness-105">
+          <span>🚨</span> Simulate Emergency
+        </button>
+        <button onClick={() => setRefreshed(Date.now())} className="inline-flex items-center gap-2 rounded-xl border border-cyan-300/20 bg-cyan-300/[0.04] px-4 py-2.5 text-sm font-semibold text-cyan-100 hover:bg-cyan-300/[0.08]">
+          <span>🔄</span> Refresh
+        </button>
+        <button onClick={() => setHealthOpen(!healthOpen)} className="inline-flex items-center gap-2 rounded-xl border border-emerald-300/20 bg-emerald-300/[0.06] px-4 py-2.5 text-sm font-semibold text-emerald-200 hover:bg-emerald-300/[0.12]">
+          <span>💚</span> System Health
+        </button>
+        <span className="ml-auto self-center text-[10px] font-mono text-slate-600">Refreshed: {new Date(refreshed).toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}</span>
+      </div>
+
+      {/* Health panel */}
+      {healthOpen && (
+        <Card className="p-5">
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-semibold text-slate-100">System Health</div>
+            <LiveDot />
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {[["API uptime", "99.97%", "Operational"], ["WhatsApp delivery", "99.2%", "Operational"], ["Database", "Healthy", "Primary · SA"], ["Queue depth", "12 events", "Normal"]].map(([label, value, detail]) => (
+              <div key={label} className="rounded-xl border border-white/[0.06] bg-black/10 p-4">
+                <div className="flex items-center justify-between text-[10px] text-slate-500">{label}<span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /></div>
+                <div className="mt-2 text-lg font-semibold text-slate-100">{value}</div>
+                <div className="mt-1 text-[10px] text-emerald-300">{detail}</div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
+      {/* Recent Emergencies table */}
+      <Card className="overflow-hidden">
+        <div className="border-b border-white/[0.06] px-5 py-4">
+          <div className="flex items-center justify-between">
+            <div className="text-sm font-semibold text-slate-100">Recent Emergencies</div>
+            <span className="rounded-full border border-cyan-300/20 bg-cyan-300/[0.06] px-2.5 py-1 font-mono text-[10px] text-cyan-200">{total}</span>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] text-left">
+            <thead>
+              <tr className="border-b border-white/[0.05] text-[9px] uppercase tracking-[.13em] text-slate-600">
+                <th className="px-5 py-3 font-medium">Time</th>
+                <th className="px-4 py-3 font-medium">Customer</th>
+                <th className="px-4 py-3 font-medium">Issue</th>
+                <th className="px-4 py-3 font-medium">Score</th>
+                <th className="px-4 py-3 font-medium">Routing</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.045]">
+              {jobs.map((job, i) => {
+                const routing = job.priority >= 75 ? "CASCADE IMMEDIATE" : job.priority >= 40 ? "ALERT STANDARD" : "MORNING CALLBACK";
+                const routingColor = job.priority >= 75 ? "text-red-300" : job.priority >= 40 ? "text-amber-300" : "text-cyan-300";
+                const time = new Date(Date.now() - i * 60000).toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+                return (
+                  <tr key={job.id} className="hover:bg-white/[0.02]">
+                    <td className="px-5 py-3 font-mono text-[11px] text-slate-400">{time}</td>
+                    <td className="px-4 py-3 text-xs text-slate-200">{job.technician === "Unassigned" ? "Customer" : job.title.split(" ")[0]}</td>
+                    <td className="px-4 py-3 text-xs text-slate-300">{job.title}</td>
+                    <td className="px-4 py-3"><PriorityBadge score={job.priority} /></td>
+                    <td className={`px-4 py-3 font-mono text-[10px] font-semibold ${routingColor}`}>{routing}</td>
+                  </tr>
+                );
+              })}
+              {total === 0 && (
+                <tr><td colSpan={5} className="px-5 py-8 text-center text-xs text-slate-500">No emergencies yet. Click &ldquo;Simulate Emergency&rdquo; to add one.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+
+      {/* Aurora Command Status */}
+      <Card className="p-5">
+        <div className="mb-5 text-sm font-semibold text-slate-100">Aurora Command Status</div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div>
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">Alerting Engine</div>
+            <div className="mt-2 text-sm font-semibold text-cyan-300">Aurora Command v1.0</div>
+          </div>
+          <div>
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">Active Channels</div>
+            <div className="mt-2 text-sm font-semibold text-cyan-300">📧 Email • 📱 SMS • 💬 WhatsApp • 🔔 Push</div>
+          </div>
+          <div>
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">Triage Engine</div>
+            <div className="mt-2 text-sm font-semibold text-cyan-300">5-Variable Priority Score</div>
+          </div>
+          <div>
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">Tier System</div>
+            <div className="mt-2 text-sm font-semibold text-cyan-300">Blueprint • Sentinel • Command</div>
+          </div>
+        </div>
+      </Card>
     </div>
   );
 }

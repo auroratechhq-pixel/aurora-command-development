@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
-
+import { speak, stopSpeaking } from "../lib/jarvis";
 type BotMessage = { id: string; text: string };
 
 export function AuroraBot({
@@ -14,25 +14,33 @@ export function AuroraBot({
 }) {
   const [messages, setMessages] = useState<BotMessage[]>([]);
   const [typing, setTyping] = useState(true);
-
   useEffect(() => {
     const first = customerName?.split(" ")[0] || "there";
     const script: string[] = [
-      `Hi ${first}, I'm Aurora. 👋`,
+      `Hi ${first}, I'm Aurora.`,
       `I've logged your request as ${reference} and dispatched it to the nearest on-call technician.`,
       `You'll receive an SMS update within 60 seconds. If anything changes, reply here and I'll update your case.`,
     ];
-
+  
     const timers = script.map((text, i) =>
       setTimeout(() => {
         setMessages((m) => [...m, { id: `${i}-${Date.now()}`, text }]);
         if (i === script.length - 1) setTyping(false);
       }, 1200 + i * 1400)
     );
-
-    return () => timers.forEach(clearTimeout);
+  
+    // Speak all three messages once they've finished appearing
+    const speakTimer = setTimeout(() => {
+      speak(script.join(" "));
+    }, 1200 + script.length * 1400 + 600);
+  
+    return () => {
+      timers.forEach(clearTimeout);
+      clearTimeout(speakTimer);
+      stopSpeaking();
+    };
   }, [customerName, reference]);
-
+  
   return (
     <div className="rounded-xl border border-cyan-300/20 bg-gradient-to-br from-cyan-300/[0.06] to-violet-400/[0.04] p-4">
       <div className="mb-3 flex items-center gap-2">

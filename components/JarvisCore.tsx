@@ -8,7 +8,7 @@ import {
 
 type Msg = { id: string; from: "user" | "jarvis"; text: string; time: Date };
 
-export function JarvisCore() {
+export function JarvisCore({ role = "founder" }: { role?: "founder" | "insurer" | "technician" | "customer" }) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [listening, setListening] = useState(false);
@@ -42,7 +42,7 @@ export function JarvisCore() {
     setThinking(true);
     await new Promise((r) => setTimeout(r, 900 + Math.random() * 600));
     const intent = detectIntent(clean);
-    const reply = getJarvisResponse(intent);
+    const reply = getJarvisResponse(intent, role);
     addMessage("jarvis", reply);
     setThinking(false);
     if (voiceEnabled) speak(reply);
