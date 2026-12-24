@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Mail, Phone, ChevronDown, ChevronRight, Plus, CheckCircle2, XCircle } from "lucide-react";
+import {
+  Building2, Mail, Phone, ChevronDown, ChevronRight,
+  CheckCircle2, XCircle, Car, Trophy, TrendingUp,
+} from "lucide-react";
+import { EcosystemDashboard } from "./EcosystemDashboard";
 
 type ClientUnderInsurer = { name: string; jobs: number; sla: string; active: boolean };
 
@@ -33,57 +37,87 @@ const INSURERS: Insurer[] = [
     name: "Cape Town Nightworks",
     tier: "Command",
     mrr: 5996,
-    jobsToday: 12,
-    sla: "96.2%",
+    jobsToday: 8,
+    sla: "94.8%",
     location: "Cape Town",
     contact: { name: "Megan Jacobs", email: "megan@ctnightworks.co.za", phone: "+27 21 555 0184" },
     theirClients: [
-      { name: "Camps Bay Body Corporate", jobs: 4, sla: "98.1%", active: true },
-      { name: "Gardens Residential Estate", jobs: 3, sla: "95.4%", active: true },
-      { name: "Sea Point Serviced Apartments", jobs: 5, sla: "94.9%", active: true },
+      { name: "Camps Bay Body Corporate", jobs: 3, sla: "98.1%", active: true },
+      { name: "Gardens Residential Estate", jobs: 2, sla: "95.4%", active: true },
+      { name: "Sea Point Serviced Apartments", jobs: 3, sla: "94.9%", active: true },
     ],
   },
   {
     id: "dmp",
     name: "Durban Metro Plumbing",
     tier: "Sentinel",
-    mrr: 2800,
-    jobsToday: 8,
+    mrr: 14800,
+    jobsToday: 11,
     sla: "92.6%",
     location: "Durban",
-    contact: { name: "Sipho Ngcobo", email: "sipho@durbanmetro.co.za", phone: "+27 31 555 0199" },
+    contact: { name: "Ravi Naidoo", email: "ravi@durbanmetro.co.za", phone: "+27 31 555 0199" },
     theirClients: [
-      { name: "Umhlanga Ridge Body Corp", jobs: 3, sla: "91.0%", active: true },
-      { name: "Berea Residential", jobs: 2, sla: "94.2%", active: true },
+      { name: "Umhlanga Ridge Body Corp", jobs: 4, sla: "91.0%", active: true },
+      { name: "Berea Residential", jobs: 3, sla: "94.2%", active: true },
+      { name: "Durban North Homes", jobs: 4, sla: "93.1%", active: true },
     ],
   },
   {
     id: "ami",
     name: "Ami Assist Demo Network",
     tier: "Command",
-    mrr: 25000,
-    jobsToday: 34,
+    mrr: 8200,
+    jobsToday: 14,
     sla: "96.2%",
     location: "National",
-    contact: { name: "Christelle Colman", email: "christelle@ami.co.za", phone: "+27 87 700 9695" },
+    contact: { name: "Palesa Mokoena", email: "palesa@amiassist.co.za", phone: "+27 87 700 9695" },
     theirClients: [
-      { name: "Ami Home Assist Panel", jobs: 18, sla: "97.0%", active: true },
-      { name: "Ami Roadside Network", jobs: 9, sla: "95.8%", active: true },
-      { name: "Ami Commercial Lines", jobs: 7, sla: "94.9%", active: true },
+      { name: "Ami Home Assist Panel", jobs: 6, sla: "97.0%", active: true },
+      { name: "Ami Roadside Network", jobs: 5, sla: "95.8%", active: true },
+      { name: "Ami Commercial Lines", jobs: 3, sla: "94.9%", active: true },
     ],
   },
   {
     id: "hollard",
     name: "Hollard Home Assist Demo",
     tier: "Sentinel",
-    mrr: 12000,
-    jobsToday: 11,
+    mrr: 3400,
+    jobsToday: 5,
     sla: "91.4%",
     location: "National",
-    contact: { name: "Hollard Claims Ops", email: "mypolicyclaims@hollard.co.za", phone: "0800 935 465" },
+    contact: { name: "Lindiwe Dube", email: "mypolicyclaims@hollard.co.za", phone: "0800 935 465" },
     theirClients: [
-      { name: "Hollard Home Assist — Gauteng", jobs: 6, sla: "92.3%", active: true },
-      { name: "Hollard Home Assist — KZN", jobs: 5, sla: "90.1%", active: true },
+      { name: "Hollard Home Assist — Gauteng", jobs: 3, sla: "92.3%", active: true },
+      { name: "Hollard Home Assist — KZN", jobs: 2, sla: "90.1%", active: true },
+    ],
+  },
+  {
+    id: "jhb",
+    name: "Joburg Pro Assist",
+    tier: "Blueprint",
+    mrr: 1800,
+    jobsToday: 4,
+    sla: "78.3%",
+    location: "Johannesburg",
+    contact: { name: "Zodwa Khumalo", email: "zodwa@joburgpro.co.za", phone: "+27 11 555 0144" },
+    theirClients: [
+      { name: "Soweto Rapid Fix Panel", jobs: 2, sla: "74.0%", active: true },
+      { name: "Kempton Residential", jobs: 2, sla: "82.0%", active: true },
+    ],
+  },
+  {
+    id: "sanlam",
+    name: "Sanlam Enterprise Network",
+    tier: "Command",
+    mrr: 45600,
+    jobsToday: 27,
+    sla: "98.7%",
+    location: "Gauteng",
+    contact: { name: "Dumisani Nkosi", email: "dumisani.nkosi@sanlam.co.za", phone: "+27 21 947 9111" },
+    theirClients: [
+      { name: "Sanlam Home Assist", jobs: 12, sla: "99.1%", active: true },
+      { name: "Sanlam Commercial Lines", jobs: 9, sla: "98.4%", active: true },
+      { name: "Sanlam Roadside", jobs: 6, sla: "98.2%", active: true },
     ],
   },
 ];
@@ -101,6 +135,14 @@ const APPLICATIONS: Application[] = [
   { id: "B-010", company: "Port Elizabeth Plumbworks", contactName: "Noluvuyo Mbeki", email: "noluvuyo@peplumb.co.za", phone: "+27 83 555 0110", submittedAt: "3d ago", location: "Gqeberha, EC" },
 ];
 
+const FOUNDER_GOAL = {
+  name: "Renault Megane RS 300 Trophy",
+  price: 449900,
+  saved: 0,
+  finance: "R9,364 / month · 60 months",
+  meta: "2020 · 44,632 km · Richmond (WC)",
+};
+
 export function FounderGodView() {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [apps, setApps] = useState<Application[]>(APPLICATIONS);
@@ -113,25 +155,113 @@ export function FounderGodView() {
   const totalClients = INSURERS.reduce((s, i) => s + i.theirClients.length, 0);
   const totalJobs = INSURERS.reduce((s, i) => s + i.jobsToday, 0);
 
+  const rev = Array.from({ length: 30 }, (_, i) => {
+    const base = 1900 + i * 18;
+    const wobble = Math.sin(i * 0.7) * 220 + Math.cos(i * 1.3) * 140;
+    return Math.max(600, Math.round(base + wobble));
+  });
+  const maxRev = Math.max(...rev);
+  const total30 = rev.reduce((s, x) => s + x, 0);
+
+  const goalPct = Math.min(100, Math.round((FOUNDER_GOAL.saved / FOUNDER_GOAL.price) * 100));
+  const remaining = FOUNDER_GOAL.price - FOUNDER_GOAL.saved;
+  const monthsToGoal = Math.max(1, Math.ceil(remaining / (totalMrr * 0.15)));
+
   return (
     <div className="space-y-6">
       {/* Founder God Stats */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <div className="rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-[#0f172a]/95 to-[#0b1422]/90 p-4">
+        <div className="rounded-2xl border border-cyan-300/15 bg-[var(--theme-card)] p-4">
           <div className="text-xs text-slate-400">Insurers on platform</div>
           <div className="mt-3 text-3xl font-semibold text-slate-100">{INSURERS.length}</div>
         </div>
-        <div className="rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-[#0f172a]/95 to-[#0b1422]/90 p-4">
+        <div className="rounded-2xl border border-cyan-300/15 bg-[var(--theme-card)] p-4">
           <div className="text-xs text-slate-400">Their clients</div>
           <div className="mt-3 text-3xl font-semibold text-slate-100">{totalClients}</div>
         </div>
-        <div className="rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-[#0f172a]/95 to-[#0b1422]/90 p-4">
+        <div className="rounded-2xl border border-cyan-300/15 bg-[var(--theme-card)] p-4">
           <div className="text-xs text-slate-400">Platform MRR</div>
           <div className="mt-3 text-3xl font-semibold text-emerald-300">R{totalMrr.toLocaleString()}</div>
         </div>
-        <div className="rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-[#0f172a]/95 to-[#0b1422]/90 p-4">
+        <div className="rounded-2xl border border-cyan-300/15 bg-[var(--theme-card)] p-4">
           <div className="text-xs text-slate-400">Jobs today</div>
           <div className="mt-3 text-3xl font-semibold text-slate-100">{totalJobs}</div>
+        </div>
+      </div>
+
+      {/* NEW: Ecosystem Analytics Dashboard */}
+      <EcosystemDashboard />
+
+      {/* Milestone + Revenue timeline */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div className="rounded-2xl border border-violet-300/20 bg-[var(--theme-card)] p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[.15em] text-violet-300">
+                <Trophy size={12} /> Founder milestone
+              </div>
+              <div className="mt-2 text-base font-semibold text-slate-100">{FOUNDER_GOAL.name}</div>
+              <div className="mt-1 text-[11px] text-slate-500">{FOUNDER_GOAL.meta}</div>
+            </div>
+            <span className="rounded-xl bg-violet-300/10 p-3 text-violet-300"><Car size={20} /></span>
+          </div>
+
+          <div className="mt-5 flex items-end justify-between">
+            <div>
+              <div className="text-[10px] uppercase tracking-wider text-slate-500">Saved so far</div>
+              <div className="mt-1 text-2xl font-bold text-slate-100">R{FOUNDER_GOAL.saved.toLocaleString()}</div>
+            </div>
+            <div className="text-right">
+              <div className="text-[10px] uppercase tracking-wider text-slate-500">Target</div>
+              <div className="mt-1 text-sm font-semibold text-slate-200">R{FOUNDER_GOAL.price.toLocaleString()}</div>
+            </div>
+          </div>
+
+          <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-black/10">
+            <div className="h-full rounded-full bg-gradient-to-r from-violet-400 to-fuchsia-400" style={{ width: `${goalPct}%` }} />
+          </div>
+          <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500">
+            <span>{goalPct}% funded</span>
+            <span>R{remaining.toLocaleString()} to go</span>
+          </div>
+
+          <div className="mt-4 rounded-lg border border-white/[0.06] bg-black/10 px-3 py-2 text-[10px] text-slate-400">
+            At 15% MRR reinvestment (R{Math.round(totalMrr * 0.15).toLocaleString()}/mo): ~{monthsToGoal} months to goal. Finance option: {FOUNDER_GOAL.finance}.
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-cyan-300/15 bg-[var(--theme-card)] p-5">
+          <div className="flex items-start justify-between">
+            <div>
+              <div className="flex items-center gap-2 text-[10px] uppercase tracking-[.15em] text-cyan-300">
+                <TrendingUp size={12} /> Revenue — last 30 days
+              </div>
+              <div className="mt-2 text-base font-semibold text-slate-100">Platform revenue trend</div>
+              <div className="mt-1 text-[11px] text-slate-500">Demo projection · daily blended across all insurers and their clients</div>
+            </div>
+            <div className="text-right">
+              <div className="text-[10px] uppercase tracking-wider text-slate-500">30-day total</div>
+              <div className="mt-1 text-lg font-bold text-emerald-300">R{total30.toLocaleString()}</div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex h-40 items-end gap-[3px]">
+            {rev.map((v, i) => (
+              <div key={i} className="group relative flex-1">
+                <div
+                  className="w-full rounded-sm bg-gradient-to-t from-cyan-400/40 to-cyan-300"
+                  style={{ height: `${(v / maxRev) * 100}%` }}
+                />
+                <div className="pointer-events-none absolute -top-8 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-black/80 px-2 py-1 font-mono text-[9px] text-cyan-200 group-hover:block">
+                  Day {i + 1}: R{v.toLocaleString()}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex items-center justify-between text-[10px] text-slate-600">
+            <span>30 days ago</span>
+            <span>Today</span>
+          </div>
         </div>
       </div>
 
@@ -142,7 +272,7 @@ export function FounderGodView() {
           {INSURERS.map((ins) => {
             const isOpen = expanded === ins.id;
             return (
-              <div key={ins.id} className="overflow-hidden rounded-2xl border border-cyan-300/15 bg-gradient-to-br from-[#0f172a]/95 to-[#0b1422]/90">
+              <div key={ins.id} className="overflow-hidden rounded-2xl border border-cyan-300/15 bg-[var(--theme-card)]">
                 <button
                   onClick={() => setExpanded(isOpen ? null : ins.id)}
                   className="flex w-full items-center justify-between p-4 text-left hover:bg-white/[0.02]"
@@ -209,7 +339,7 @@ export function FounderGodView() {
             </div>
           )}
           {apps.map((app) => (
-            <div key={app.id} className="rounded-2xl border border-white/[0.07] bg-gradient-to-br from-[#0f172a]/95 to-[#0b1422]/90 p-4">
+            <div key={app.id} className="rounded-2xl border border-white/[0.07] bg-[var(--theme-card)] p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
