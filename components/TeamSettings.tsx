@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Plus, Trash2, UserCheck, Crown, X } from "lucide-react";
 
 type Member = {
@@ -11,21 +11,67 @@ type Member = {
   status: "Active" | "Invited" | "Suspended";
 };
 
-const INITIAL: Member[] = [
-  { id: "1", name: "Jonathan Kahutu", email: "auroratechhq@gmail.com", role: "Founder", status: "Active" },
-  { id: "2", name: "Megan Jacobs", email: "megan@ctnightworks.co.za", role: "Operations", status: "Active" },
-  { id: "3", name: "Sipho Mbeki", email: "sipho@ctnightworks.co.za", role: "Technician", status: "Active" },
-  { id: "4", name: "Thabo Nkosi", email: "thabo@ctnightworks.co.za", role: "Technician", status: "Active" },
-  { id: "5", name: "Lerato Dlamini", email: "lerato@ctnightworks.co.za", role: "Technician", status: "Invited" },
-];
+type TechLite = { name: string; trade: string; area: string };
 
-export function TeamSettings() {
-  const [members, setMembers] = useState<Member[]>(INITIAL);
+function slug(s: string) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 14);
+}
+
+function emailFor(name: string, tenant: string) {
+  const first = name.split(" ")[0].toLowerCase();
+  return `${first}@${slug(tenant)}.co.za`;
+}
+
+function buildInitial(tenant: string, technicians: TechLite[], insurerAdmin?: { name: string; title: string }): Member[] {
+  const list: Member[] = [
+    { id: "founder", name: "Jonathan Kahutu", email: "auroratechhq@gmail.com", role: "Founder", status: "Active" },
+  ];
+  if (insurerAdmin?.name) {
+    list.push({
+      id: "ops",
+      name: insurerAdmin.name,
+      email: emailFor(insurerAdmin.name, tenant),
+      role: "Operations",
+      status: "Active",
+    });
+  }
+  technicians.forEach((t, i) => {
+    list.push({
+      id: `tech-${i}`,
+      name: t.name,
+      email: emailFor(t.name, tenant),
+      role: "Technician",
+      status: i === technicians.length - 1 && technicians.length > 2 ? "Invited" : "Active",
+    });
+  });
+  return list;
+}
+
+export function TeamSettings({
+  tenant,
+  technicians,
+  insurerAdmin,
+}: {
+  tenant?: string;
+  technicians?: TechLite[];
+  insurerAdmin?: { name: string; title: string };
+}) {
+  const tName = tenant ?? "Cape Town Nightworks";
+  const tTechs = technicians ?? [];
+
+  const [members, setMembers] = useState<Member[]>(() => buildInitial(tName, tTechs, insurerAdmin));
   const [showAdd, setShowAdd] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<Member["role"]>("Technician");
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    setMembers(buildInitial(tName, tTechs, insurerAdmin));
+    setShowAdd(false);
+    setSearch("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tName]);
 
   function addMember() {
     if (!name.trim() || !email.trim()) return;
@@ -73,7 +119,7 @@ export function TeamSettings() {
     <div className="mt-6 space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-sm font-semibold text-slate-100">Team</div>
+          <div className="text-sm font-semibold text-slate-100">Team · {tName}</div>
           <div className="mt-1 text-[11px] text-slate-500">
             {members.length} member{members.length === 1 ? "" : "s"} · {activeCount} active
           </div>
@@ -95,7 +141,7 @@ export function TeamSettings() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Andile Mkhize"
-                className="mt-1 w-full rounded-lg border border-white/[0.08] bg-[#0a1321] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-300/40"
+                className="mt-1 w-full rounded-lg border border-white/[0.08] bg-[var(--theme-input)] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-300/40"
               />
             </label>
             <label className="text-[11px] text-slate-400">
@@ -105,7 +151,7 @@ export function TeamSettings() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@company.co.za"
                 type="email"
-                className="mt-1 w-full rounded-lg border border-white/[0.08] bg-[#0a1321] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-300/40"
+                className="mt-1 w-full rounded-lg border border-white/[0.08] bg-[var(--theme-input)] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-300/40"
               />
             </label>
             <label className="text-[11px] text-slate-400 sm:col-span-2">
@@ -113,7 +159,7 @@ export function TeamSettings() {
               <select
                 value={role}
                 onChange={(e) => setRole(e.target.value as Member["role"])}
-                className="mt-1 w-full rounded-lg border border-white/[0.08] bg-[#0a1321] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-300/40"
+                className="mt-1 w-full rounded-lg border border-white/[0.08] bg-[var(--theme-input)] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-300/40"
               >
                 <option>Technician</option>
                 <option>Operations</option>
@@ -136,7 +182,7 @@ export function TeamSettings() {
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Search by name or email…"
-        className="w-full rounded-lg border border-white/[0.08] bg-[#0a1321] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-300/40"
+        className="w-full rounded-lg border border-white/[0.08] bg-[var(--theme-input)] px-3 py-2 text-xs text-slate-200 outline-none focus:border-cyan-300/40"
       />
 
       <div className="space-y-2">
@@ -149,7 +195,7 @@ export function TeamSettings() {
         {filtered.map((m) => (
           <div
             key={m.id}
-            className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.07] bg-[#0b1422] px-4 py-3"
+            className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.07] bg-[var(--theme-card)] px-4 py-3"
           >
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-cyan-300/20 bg-cyan-300/[0.07] text-[10px] font-semibold text-cyan-100">
               {m.name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase()}
@@ -166,7 +212,7 @@ export function TeamSettings() {
             <select
               value={m.role}
               onChange={(e) => changeRole(m.id, e.target.value as Member["role"])}
-              className="rounded-lg border border-white/[0.08] bg-[#0a1321] px-2 py-1 text-[10px] text-slate-300 outline-none"
+              className="rounded-lg border border-white/[0.08] bg-[var(--theme-input)] px-2 py-1 text-[10px] text-slate-300 outline-none"
             >
               <option>Technician</option>
               <option>Operations</option>
